@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -41,7 +43,7 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Energy
+import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.UserCircle
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.codex.CodexAccount
@@ -56,7 +58,11 @@ import me.rerere.rikkahub.ui.components.ui.CardGroup
 import org.koin.compose.koinInject
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -72,8 +78,7 @@ fun CodexProviderConfigure(
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
     val context = LocalContext.current
-    var selectedAccount by remember { mutableStateOf<CodexAccount?>(null) }
-    val canEnable = accounts.any { it.enabled && it.tokenStatus != CodexTokenStatus.INVALID }
+    var selectedAccountId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(oauthStatus) {
         when (val status = oauthStatus) {
@@ -103,53 +108,33 @@ fun CodexProviderConfigure(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = provider.name,
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            text = stringResource(R.string.codex_provider_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Button(
-            onClick = oauthManager::startLogin,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.codex_sign_in))
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.codex_enable),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = if (canEnable) {
-                        stringResource(R.string.codex_round_robin_description)
-                    } else {
-                        stringResource(R.string.codex_sign_in_required)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(stringResource(R.string.setting_provider_page_enable))
             Switch(
                 checked = provider.enabled,
                 onCheckedChange = { onEdit(provider.copy(enabled = it)) },
-                enabled = provider.enabled || canEnable,
             )
         }
 
         CardGroup(
             title = {
-                Text(stringResource(R.string.codex_accounts_count, accounts.size))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.codex_accounts_count, accounts.size))
+                    FilledTonalIconButton(onClick = oauthManager::startLogin) {
+                        Icon(
+                            HugeIcons.Add01,
+                            contentDescription = stringResource(R.string.codex_sign_in),
+                        )
+                    }
+                }
             }
         ) {
             if (accounts.isEmpty()) {
@@ -179,10 +164,29 @@ fun CodexProviderConfigure(
                             }
                         },
                         headlineContent = {
-                            Text(
-                                text = account.email.ifBlank { account.name },
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                            val busiestWindow = listOfNotNull(
+                                account.usage?.primary,
+                                account.usage?.secondary,
+                            ).maxByOrNull { it.usedPercent }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = account.email.ifBlank { account.name },
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                busiestWindow?.let {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.codex_percent,
+                                            (100.0 - it.usedPercent).coerceIn(0.0, 100.0).roundToInt(),
+                                        ),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                }
+                            }
                         },
                         supportingContent = account.planType?.let { plan ->
                             {
@@ -194,21 +198,23 @@ fun CodexProviderConfigure(
                             }
                         },
                         onClick = {
-                            selectedAccount = account
+                            selectedAccountId = account.id
                         },
                     )
                 }
             }
         }
 
-        selectedAccount?.let { account ->
+        accounts.firstOrNull { it.id == selectedAccountId }?.let { account ->
             CodexAccountSheet(
                 account = account,
                 onToggleEnabled = {
                     scope.launch { repository.setEnabled(account.id, !account.enabled) }
-                    selectedAccount = account.copy(enabled = !account.enabled)
                 },
-                onDismiss = { selectedAccount = null },
+                onRefresh = {
+                    scope.launch { runCatching { repository.refreshAccount(account.id) } }
+                },
+                onDismiss = { selectedAccountId = null },
             )
         }
     }
@@ -218,6 +224,7 @@ fun CodexProviderConfigure(
 private fun CodexAccountSheet(
     account: CodexAccount,
     onToggleEnabled: () -> Unit,
+    onRefresh: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -227,28 +234,20 @@ private fun CodexAccountSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
+        LaunchedEffect(account.id) { onRefresh() }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Text(
+                text = account.email.ifBlank { account.name },
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+            )
             CardGroup {
                 item(
                     onClick = onToggleEnabled,
-                    leadingContent = {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                imageVector = HugeIcons.Energy,
-                                contentDescription = null,
-                                modifier = Modifier.padding(8.dp),
-                            )
-                        }
-                    },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.codex_enable_account),
@@ -263,36 +262,92 @@ private fun CodexAccountSheet(
                     },
                 )
             }
-            CardGroup(
-                title = { Text(stringResource(R.string.codex_usage_title)) },
-            ) {
-                listOf(
-                    300L to R.string.codex_five_hour_limit,
-                    10_080L to R.string.codex_weekly_limit,
-                    43_200L to R.string.codex_monthly_limit,
-                ).forEach { (windowMinutes, labelRes) ->
-                    val remaining = listOfNotNull(account.usage?.primary, account.usage?.secondary)
-                        .firstOrNull { it.windowMinutes == windowMinutes }
-                        ?.let { (100.0 - it.usedPercent).coerceIn(0.0, 100.0).roundToInt() }
-                    item(
-                        headlineContent = {
-                            Text(
-                                text = stringResource(labelRes),
-                                style = MaterialTheme.typography.titleMedium,
+                val windows = listOfNotNull(account.usage?.primary, account.usage?.secondary)
+                if (windows.isNotEmpty()) {
+                    CardGroup(
+                        title = { Text(stringResource(R.string.codex_usage_title)) },
+                    ) {
+                        listOf(
+                            300L to R.string.codex_five_hour_limit,
+                            10_080L to R.string.codex_weekly_limit,
+                            43_200L to R.string.codex_monthly_limit,
+                        ).forEach { (windowMinutes, labelRes) ->
+                            val window = windows.firstOrNull { it.windowMinutes == windowMinutes }
+                                ?: return@forEach
+                            val remaining = (100.0 - window.usedPercent)
+                                .coerceIn(0.0, 100.0).roundToInt()
+                            item(
+                                headlineContent = {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.codex_percent, remaining),
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                    }
+                                },
+                                supportingContent = {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        formatCodexResetText(window.resetsAt)?.let {
+                                            Text(
+                                                text = it,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        val progress by animateFloatAsState(
+                                            targetValue = remaining / 100f,
+                                            label = "usageProgress",
+                                        )
+                                        LinearWavyProgressIndicator(
+                                            progress = { progress },
+                                            amplitude = { 1f },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                },
                             )
-                        },
-                        trailingContent = {
-                            Text(
-                                text = remaining?.let { stringResource(R.string.codex_percent_remaining, it) }
-                                    ?: "—",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                    )
+                        }
+                    }
                 }
-            }
         }
+    }
+}
+
+@Composable
+private fun formatCodexResetText(resetsAt: Long?): String? {
+    if (resetsAt == null) return null
+    val zone = ZoneId.systemDefault()
+    val now = ZonedDateTime.now(zone)
+    val reset = Instant.ofEpochSecond(resetsAt).atZone(zone)
+    val days = ChronoUnit.DAYS.between(now.toLocalDate(), reset.toLocalDate())
+    val time = reset.format(DateTimeFormatter.ofPattern("h:mm a"))
+    return when {
+        days == 0L -> {
+            val minutes = ChronoUnit.MINUTES.between(now, reset)
+            if (minutes >= 60) stringResource(R.string.codex_resets_in_hours, minutes / 60)
+            else stringResource(R.string.codex_resets_in_minutes, minutes.coerceAtLeast(1))
+        }
+        days == 1L -> stringResource(R.string.codex_resets_tomorrow_at, time)
+        days in 2..7 -> stringResource(
+            R.string.codex_resets_weekday_at,
+            reset.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()),
+            time,
+        )
+        else -> stringResource(
+            R.string.codex_resets_on_date_at,
+            reset.format(DateTimeFormatter.ofPattern("MMM d")),
+            time,
+        )
     }
 }
 
