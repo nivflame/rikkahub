@@ -1,12 +1,12 @@
 package me.rerere.rikkahub.ui.pages.setting.components
 
-import androidx.compose.foundation.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,6 +46,7 @@ import me.rerere.rikkahub.data.codex.CodexOAuthManager
 import me.rerere.rikkahub.data.codex.CodexOAuthStatus
 import me.rerere.rikkahub.data.codex.CodexTokenStatus
 import me.rerere.rikkahub.data.codex.CodexUsageWindow
+import me.rerere.rikkahub.data.codex.codexPlanDisplayName
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import org.koin.compose.koinInject
@@ -178,12 +179,14 @@ fun CodexProviderConfigure(
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         },
-                        trailingContent = {
-                            Switch(
-                                checked = account.enabled,
-                                onCheckedChange = null,
-                                enabled = account.enabled,
-                            )
+                        supportingContent = account.planType?.let { plan ->
+                            {
+                                Text(
+                                    text = codexPlanDisplayName(plan),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         },
                         onClick = {
                             scope.launch { repository.setEnabled(account.id, !account.enabled) }
