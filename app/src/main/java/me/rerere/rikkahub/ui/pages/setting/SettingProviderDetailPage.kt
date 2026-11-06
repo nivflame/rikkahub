@@ -256,7 +256,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                         checked = pager.currentPage == 2,
                         onCheckedChange = { scope.launch { pager.animateScrollToPage(2) } },
                     ) {
-                        Text(stringResource(R.string.setting_provider_page_accounts))
+                        Text(stringResource(R.string.setting_provider_page_rotation))
                     }
                     BouncingTabButton(
                         checked = pager.currentPage == 3,
@@ -382,15 +382,9 @@ private fun SettingProviderConfigPage(
                     )
                 }
             }
-        }
-
-        FilledIconButton(
-            onClick = onSave,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = -ScreenOffset, y = -ScreenOffset),
-        ) {
-            Icon(HugeIcons.FloppyDisk, null)
+            FilledIconButton(onClick = onSave) {
+                Icon(HugeIcons.FloppyDisk, null)
+            }
         }
     }
 
