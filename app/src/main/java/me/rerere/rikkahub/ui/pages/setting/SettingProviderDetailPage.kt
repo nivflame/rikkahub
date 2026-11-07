@@ -10,8 +10,11 @@ import me.rerere.hugeicons.stroke.Share01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.FloppyDisk
 import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.hugeicons.stroke.Search01
+import me.rerere.hugeicons.stroke.Tick01
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,8 +47,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -62,6 +66,8 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,6 +91,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -382,8 +390,10 @@ private fun SettingProviderConfigPage(
                     )
                 }
             }
-            FilledIconButton(onClick = onSave) {
+            FilledTonalButton(onClick = onSave) {
                 Icon(HugeIcons.FloppyDisk, null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.setting_provider_page_save))
             }
         }
     }
@@ -989,82 +999,130 @@ private fun ModelPicker(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(8.dp),
                 ) {
-                    items(filteredModels) {
-                        Card {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(
-                                    8.dp
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(8.dp),
-                            ) {
-                                AutoAIIcon(
-                                    it.modelId,
-                                    Modifier.size(32.dp)
-                                )
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(
-                                        4.dp
-                                    ),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        text = it.modelId,
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        val modelMeta = remember(it) {
-                                            it.copy(
-                                                inputModalities = ModelRegistry.MODEL_INPUT_MODALITIES.getData(it.modelId),
-                                                outputModalities = ModelRegistry.MODEL_OUTPUT_MODALITIES.getData(it.modelId),
-                                                abilities = ModelRegistry.MODEL_ABILITIES.getData(it.modelId),
+                    item {
+                        val modelItemColors = ListItemDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                        CardGroup {
+                            filteredModels.forEach { model ->
+                                item(
+                                    onClick = {
+                                        if (selectedModels.any { it.modelId == model.modelId }) {
+                                            onModelDeselected(
+                                                selectedModels.firstOrNull { it.modelId == model.modelId }
+                                                    ?: model
+                                            )
+                                        } else {
+                                            onModelSelected(model)
+                                        }
+                                    },
+                                    leadingContent = {
+                                        AutoAIIcon(
+                                            model.modelId,
+                                            Modifier.size(32.dp)
+                                        )
+                                    },
+                                    headlineContent = {
+                                        Text(
+                                            text = model.modelId,
+                                            style = MaterialTheme.typography.titleSmall,
+                                        )
+                                    },
+                                    supportingContent = {
+                                        Row(
+                                            modifier = Modifier.padding(top = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            val modelMeta = remember(model) {
+                                                model.copy(
+                                                    inputModalities = ModelRegistry.MODEL_INPUT_MODALITIES.getData(model.modelId),
+                                                    outputModalities = ModelRegistry.MODEL_OUTPUT_MODALITIES.getData(model.modelId),
+                                                    abilities = ModelRegistry.MODEL_ABILITIES.getData(model.modelId),
+                                                )
+                                            }
+                                            ModelModalityTag(
+                                                model = modelMeta,
+                                            )
+                                            ModelAbilityTag(
+                                                model = modelMeta,
                                             )
                                         }
-                                        ModelModalityTag(
-                                            model = modelMeta,
-                                        )
-                                        ModelAbilityTag(
-                                            model = modelMeta,
-                                        )
-                                    }
-                                }
-                                IconButton(
-                                    onClick = {
-                                        if (selectedModels.any { model -> model.modelId == it.modelId }) {
-                                            // 从selectedModels中计算出要删除的model，因为删除需要id匹配，而不是ModelId
-                                            onModelDeselected(selectedModels.firstOrNull { model -> model.modelId == it.modelId }
-                                                ?: it)
-                                        } else {
-                                            onModelSelected(it)
+                                    },
+                                    trailingContent = {
+                                        val isSelected = selectedModels.any { it.modelId == model.modelId }
+                                        TonalToggleButton(
+                                            checked = isSelected,
+                                            onCheckedChange = {
+                                                if (isSelected) {
+                                                    onModelDeselected(
+                                                        selectedModels.firstOrNull { it.modelId == model.modelId }
+                                                            ?: model
+                                                    )
+                                                } else {
+                                                    onModelSelected(model)
+                                                }
+                                            },
+                                            shapes = ToggleButtonShapes(
+                                                shape = CircleShape,
+                                                pressedShape = CircleShape,
+                                                checkedShape = CircleShape,
+                                            ),
+                                        ) {
+                                            if (isSelected) {
+                                                Icon(HugeIcons.Tick01, null)
+                                            } else {
+                                                Icon(HugeIcons.Add01, null)
+                                            }
                                         }
-                                    }
-                                ) {
-                                    if (selectedModels.any { model -> model.modelId == it.modelId }) {
-                                        Icon(HugeIcons.Cancel01, null)
-                                    } else {
-                                        Icon(HugeIcons.Add01, null)
-                                    }
-                                }
+                                    },
+                                    colors = modelItemColors,
+                                )
                             }
                         }
                     }
                 }
-                OutlinedTextField(
+                var searchFocused by remember { mutableStateOf(false) }
+                val searchWidthFraction by animateFloatAsState(
+                    targetValue = if (searchFocused) 1f else 0.6f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "searchWidth",
+                )
+                TextField(
                     value = filterText,
                     onValueChange = {
                         filterText = it
                     },
-                    label = { Text(stringResource(R.string.setting_provider_page_filter_placeholder)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(stringResource(R.string.setting_provider_page_filter_example))
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .shadow(3.dp, CircleShape)
+                        .fillMaxWidth(searchWidthFraction)
+                        .onFocusChanged { searchFocused = it.isFocused },
+                    shape = CircleShape,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    leadingIcon = {
+                        Icon(HugeIcons.Search01, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.setting_provider_page_filter_placeholder),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingIcon = if (filterText.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { filterText = "" }) {
+                                Icon(HugeIcons.Cancel01, null)
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
                 )
             }
         }
