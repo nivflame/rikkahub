@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -22,6 +23,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TonalToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -470,6 +472,24 @@ private fun ProviderConfigureOpenAI(
 
     provider.description()
 
+    CardGroup {
+        item(
+            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
+            headlineContent = {
+                Text(
+                    text = stringResource(R.string.setting_provider_page_enable),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
+            trailingContent = {
+                Switch(
+                    checked = provider.enabled,
+                    onCheckedChange = null,
+                )
+            },
+        )
+    }
+
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
     val baseUrlLabel = stringResource(R.string.setting_provider_page_api_base_url)
@@ -550,24 +570,6 @@ private fun ProviderConfigureOpenAI(
         }
     }
 
-    CardGroup {
-        item(
-            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
-            headlineContent = {
-                Text(
-                    text = stringResource(R.string.setting_provider_page_enable),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            },
-            trailingContent = {
-                Switch(
-                    checked = provider.enabled,
-                    onCheckedChange = null,
-                )
-            },
-        )
-    }
-
     val responseAPIWarning = stringResource(R.string.setting_provider_page_response_api_warning)
     CardGroup {
         item(
@@ -630,6 +632,24 @@ private fun ProviderConfigureClaude(
     onEdit: (provider: ProviderSetting.Claude) -> Unit
 ) {
     provider.description()
+
+    CardGroup {
+        item(
+            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
+            headlineContent = {
+                Text(
+                    text = stringResource(R.string.setting_provider_page_enable),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
+            trailingContent = {
+                Switch(
+                    checked = provider.enabled,
+                    onCheckedChange = null,
+                )
+            },
+        )
+    }
 
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
@@ -698,55 +718,57 @@ private fun ProviderConfigureClaude(
 
     CardGroup {
         item(
-            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
+            onClick = { onEdit(provider.copy(promptCaching = !provider.promptCaching)) },
             headlineContent = {
                 Text(
-                    text = stringResource(R.string.setting_provider_page_enable),
+                    text = stringResource(R.string.setting_provider_page_claude_prompt_caching),
                     style = MaterialTheme.typography.titleMedium,
                 )
             },
             trailingContent = {
                 Switch(
-                    checked = provider.enabled,
+                    checked = provider.promptCaching,
                     onCheckedChange = null,
                 )
             },
         )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(stringResource(R.string.setting_provider_page_claude_prompt_caching))
-        Switch(
-            checked = provider.promptCaching,
-            onCheckedChange = { onEdit(provider.copy(promptCaching = it)) }
-        )
-    }
-
-    if (provider.promptCaching) {
-        Text(stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = ClaudePromptCacheTtl.entries.size
-                    ),
-                    label = {
-                        Text(
-                            when (ttl) {
-                                ClaudePromptCacheTtl.FIVE_MINUTES -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_5m)
-                                ClaudePromptCacheTtl.ONE_HOUR -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_1h)
+        if (provider.promptCaching) {
+            item(
+                headlineContent = {
+                    Text(
+                        text = stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                },
+                supportingContent = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    ) {
+                        ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
+                            TonalToggleButton(
+                                checked = provider.promptCacheTtl == ttl,
+                                onCheckedChange = { onEdit(provider.copy(promptCacheTtl = ttl)) },
+                                modifier = Modifier.weight(1f),
+                                shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    ClaudePromptCacheTtl.entries.size - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                },
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        when (ttl) {
+                                            ClaudePromptCacheTtl.FIVE_MINUTES -> R.string.setting_provider_page_claude_prompt_cache_ttl_5m
+                                            ClaudePromptCacheTtl.ONE_HOUR -> R.string.setting_provider_page_claude_prompt_cache_ttl_1h
+                                        }
+                                    )
+                                )
                             }
-                        )
-                    },
-                    selected = provider.promptCacheTtl == ttl,
-                    onClick = { onEdit(provider.copy(promptCacheTtl = ttl)) }
-                )
-            }
+                        }
+                    }
+                },
+            )
         }
     }
 }
@@ -782,6 +804,24 @@ private fun ProviderConfigureGoogle(
     }
 
     provider.description()
+
+    CardGroup {
+        item(
+            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
+            headlineContent = {
+                Text(
+                    text = stringResource(R.string.setting_provider_page_enable),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
+            trailingContent = {
+                Switch(
+                    checked = provider.enabled,
+                    onCheckedChange = null,
+                )
+            },
+        )
+    }
 
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
@@ -856,44 +896,35 @@ private fun ProviderConfigureGoogle(
 
     CardGroup {
         item(
-            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
+            onClick = { onEdit(provider.copy(vertexAI = !provider.vertexAI)) },
             headlineContent = {
                 Text(
-                    text = stringResource(R.string.setting_provider_page_enable),
+                    text = stringResource(R.string.setting_provider_page_vertex_ai),
                     style = MaterialTheme.typography.titleMedium,
                 )
             },
             trailingContent = {
                 Switch(
-                    checked = provider.enabled,
+                    checked = provider.vertexAI,
                     onCheckedChange = null,
                 )
             },
         )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(stringResource(R.string.setting_provider_page_vertex_ai))
-        Switch(
-            checked = provider.vertexAI,
-            onCheckedChange = { onEdit(provider.copy(vertexAI = it)) }
-        )
-    }
-
-    if (provider.vertexAI) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.setting_provider_page_use_service_account))
-            Switch(
-                checked = provider.useServiceAccount,
-                onCheckedChange = { onEdit(provider.copy(useServiceAccount = it)) }
+        if (provider.vertexAI) {
+            item(
+                onClick = { onEdit(provider.copy(useServiceAccount = !provider.useServiceAccount)) },
+                headlineContent = {
+                    Text(
+                        text = stringResource(R.string.setting_provider_page_use_service_account),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = provider.useServiceAccount,
+                        onCheckedChange = null,
+                    )
+                },
             )
         }
     }
