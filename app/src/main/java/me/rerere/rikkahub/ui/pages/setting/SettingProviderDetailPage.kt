@@ -53,7 +53,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -66,14 +65,12 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TonalToggleButton
@@ -498,12 +495,16 @@ private fun SettingProviderHeadersPage(
                 .align(Alignment.BottomCenter)
                 .offset(y = -ScreenOffset),
         ) {
-            FilledTonalIconButton(
+            Button(
                 onClick = {
                     onEdit(provider.updateHeaders(provider.customHeaders + CustomHeader("", "")))
                 }
             ) {
-                Icon(HugeIcons.Add01, stringResource(R.string.assistant_page_add_header))
+                Icon(HugeIcons.Add01, null)
+                AnimatedVisibility(expanded) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.assistant_page_add_header))
+                }
             }
         }
     }
@@ -542,7 +543,7 @@ private fun SettingProviderCustomBodyPage(
                 .align(Alignment.BottomCenter)
                 .offset(y = -ScreenOffset),
         ) {
-            FilledTonalIconButton(
+            Button(
                 onClick = {
                     onEdit(
                         provider.updateBodies(
@@ -551,7 +552,11 @@ private fun SettingProviderCustomBodyPage(
                     )
                 }
             ) {
-                Icon(HugeIcons.Add01, stringResource(R.string.assistant_page_add_body))
+                Icon(HugeIcons.Add01, null)
+                AnimatedVisibility(expanded) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.assistant_page_add_body))
+                }
             }
         }
     }
@@ -720,38 +725,31 @@ private fun ModelSettingsForm(
     }
 
     Column {
-        SecondaryScrollableTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            containerColor = Color.Transparent,
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Tab(
-                selected = pagerState.currentPage == 0,
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(0)
-                    }
-                },
-                text = { Text(stringResource(R.string.setting_provider_page_basic_settings)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 1,
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(1)
-                    }
-                },
-                text = { Text(stringResource(R.string.setting_provider_page_advanced_settings)) }
-            )
+            BouncingTabButton(
+                checked = pagerState.currentPage == 0,
+                onCheckedChange = { scope.launch { pagerState.animateScrollToPage(0) } },
+            ) {
+                Text(stringResource(R.string.setting_provider_page_basic_settings))
+            }
+            BouncingTabButton(
+                checked = pagerState.currentPage == 1,
+                onCheckedChange = { scope.launch { pagerState.animateScrollToPage(1) } },
+            ) {
+                Text(stringResource(R.string.setting_provider_page_advanced_settings))
+            }
             if (showBuiltInTools) {
-                Tab(
-                    selected = pagerState.currentPage == 2,
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(2)
-                        }
-                    },
-                    text = { Text(stringResource(R.string.setting_page_built_in_tools)) }
-                )
+                BouncingTabButton(
+                    checked = pagerState.currentPage == 2,
+                    onCheckedChange = { scope.launch { pagerState.animateScrollToPage(2) } },
+                ) {
+                    Text(stringResource(R.string.setting_page_built_in_tools))
+                }
             }
         }
 
@@ -1554,7 +1552,7 @@ private fun ModelCard(
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        TextButton(
+                        Button(
                             onClick = {
                                 if (editingModel.displayName.isNotBlank()) {
                                     dialogState.confirm()
