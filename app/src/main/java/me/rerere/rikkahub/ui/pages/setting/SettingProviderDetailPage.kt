@@ -51,6 +51,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
@@ -443,7 +444,7 @@ private fun SettingProviderConfigPage(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = {
-                Text(stringResource(R.string.confirm_delete))
+                Text(stringResource(R.string.setting_provider_page_delete_dialog_title))
             },
             text = {
                 Text(stringResource(R.string.setting_provider_page_delete_dialog_text))
@@ -454,11 +455,15 @@ private fun SettingProviderConfigPage(
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showDeleteDialog = false
                         onDelete()
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
                 ) {
                     Text(stringResource(R.string.delete))
                 }
@@ -631,7 +636,7 @@ private fun ModelList(
                             .fillParentMaxHeight(0.75f)
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                     ) {
                         Surface(
                             shape = MaterialShapes.Cookie12Sided.toShape(),
