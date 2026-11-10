@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -253,12 +254,18 @@ fun CodexAccountsSection(
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 busiestWindow?.let {
+                                    val remaining = (100.0 - it.usedPercent).coerceIn(0.0, 100.0).roundToInt()
                                     Text(
                                         text = stringResource(
                                             R.string.codex_percent,
-                                            (100.0 - it.usedPercent).coerceIn(0.0, 100.0).roundToInt(),
+                                            remaining,
                                         ),
                                         style = MaterialTheme.typography.titleMedium,
+                                        color = if (remaining == 0) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
                                     )
                                 }
                             }
@@ -449,6 +456,11 @@ private fun CodexAccountSheet(
                                         Text(
                                             text = stringResource(R.string.codex_percent, remaining),
                                             style = MaterialTheme.typography.titleMedium,
+                                            color = if (remaining == 0) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                Color.Unspecified
+                                            },
                                         )
                                     }
                                 },
