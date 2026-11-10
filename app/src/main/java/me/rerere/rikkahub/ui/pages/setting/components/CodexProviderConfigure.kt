@@ -49,7 +49,6 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.UserCircle
 import me.rerere.rikkahub.ui.components.ui.RabbitLoadingIndicator
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.codex.CodexAccount
@@ -139,7 +138,17 @@ fun CodexProviderConfigure(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.codex_accounts_count, accounts.size))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Accounts")
+                        Text(
+                            text = "${accounts.size}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     FilledTonalIconButton(onClick = oauthManager::startLogin) {
                         Icon(
                             HugeIcons.Add01,
@@ -198,19 +207,6 @@ fun CodexProviderConfigure(
             } else {
                 accounts.forEach { account ->
                     item(
-                        leadingContent = {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                modifier = Modifier.size(40.dp),
-                            ) {
-                                Icon(
-                                    imageVector = HugeIcons.UserCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(8.dp),
-                                )
-                            }
-                        },
                         headlineContent = {
                             val busiestWindow = listOfNotNull(
                                 account.usage?.primary,
