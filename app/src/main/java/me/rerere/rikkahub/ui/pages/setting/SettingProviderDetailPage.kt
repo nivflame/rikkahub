@@ -144,7 +144,6 @@ import me.rerere.rikkahub.ui.components.ui.Tag
 import me.rerere.rikkahub.ui.components.ui.TagType
 import me.rerere.rikkahub.ui.components.ui.rememberShareSheetState
 import me.rerere.rikkahub.ui.context.LocalNavController
-import me.rerere.rikkahub.ui.context.LocalHapticFeedback
 import me.rerere.rikkahub.ui.hooks.useEditState
 import me.rerere.rikkahub.ui.pages.assistant.detail.CustomBodies
 import me.rerere.rikkahub.ui.pages.assistant.detail.CustomHeaders
@@ -459,8 +458,10 @@ private fun SettingProviderConfigPage(
             }) {
                 Icon(HugeIcons.FloppyDisk, null)
                 AnimatedVisibility(toolbarExpanded) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.setting_provider_page_save))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.setting_provider_page_save))
+                    }
                 }
             }
         }
@@ -486,13 +487,13 @@ private fun SettingProviderConfigPage(
                     Icon(
                         HugeIcons.CheckmarkCircle02,
                         null,
-                        tint = MaterialTheme.colorScheme.onInverseSurface,
+                        tint = MaterialTheme.colorScheme.inverseOnSurface,
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = stringResource(R.string.setting_provider_page_save_success),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onInverseSurface,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
                     )
                 }
             }
@@ -590,8 +591,10 @@ private fun SettingProviderHeadersPage(
             ) {
                 Icon(HugeIcons.Add01, null)
                 AnimatedVisibility(expanded) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.assistant_page_add_header))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.assistant_page_add_header))
+                    }
                 }
             }
         }
@@ -642,8 +645,10 @@ private fun SettingProviderCustomBodyPage(
             ) {
                 Icon(HugeIcons.Add01, null)
                 AnimatedVisibility(expanded) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.assistant_page_add_body))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.assistant_page_add_body))
+                    }
                 }
             }
         }

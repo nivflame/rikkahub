@@ -87,40 +87,6 @@ fun CodexProviderConfigure(
     provider: ProviderSetting.Codex,
     onEdit: (ProviderSetting.Codex) -> Unit,
 ) {
-    val repository = koinInject<CodexAccountRepository>()
-    val oauthManager = koinInject<CodexOAuthManager>()
-    val providerManager = koinInject<ProviderManager>()
-    val accounts by repository.accounts.collectAsStateWithLifecycle()
-    val oauthStatus by oauthManager.status.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val toaster = LocalToaster.current
-    val context = LocalContext.current
-    var selectedAccountId by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(oauthStatus) {
-        when (val status = oauthStatus) {
-            is CodexOAuthStatus.Success -> {
-                runCatching {
-                    providerManager.getProviderByType(provider).listModels(provider)
-                }.onSuccess { models ->
-                    onEdit(provider.copy(models = mergeCodexModels(provider.models, models)))
-                }
-                toaster.show(
-                    context.getString(R.string.codex_oauth_success),
-                    type = ToastType.Success,
-                )
-                oauthManager.consumeResult()
-            }
-
-            is CodexOAuthStatus.Error -> {
-                toaster.show(status.message, type = ToastType.Error)
-                oauthManager.consumeResult()
-            }
-
-            else -> Unit
-        }
-    }
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -169,10 +135,6 @@ fun CodexAccountsSection(
                 }.onSuccess { models ->
                     onEdit(provider.copy(models = mergeCodexModels(provider.models, models)))
                 }
-                toaster.show(
-                    context.getString(R.string.codex_oauth_success),
-                    type = ToastType.Success,
-                )
                 oauthManager.consumeResult()
             }
 
@@ -263,6 +225,19 @@ fun CodexAccountsSection(
             } else {
                 accounts.forEach { account ->
                     item(
+                        leadingContent = if (account.usage == null) {
+                            {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    RabbitLoadingIndicator(
+                                        modifier = Modifier.padding(8.dp),
+                                    )
+                                }
+                            }
+                        } else null,
                         headlineContent = {
                             val busiestWindow = listOfNotNull(
                                 account.usage?.primary,
@@ -337,8 +312,10 @@ fun CodexAccountsSection(
             Button(onClick = oauthManager::startLogin) {
                 Icon(HugeIcons.Add01, null)
                 AnimatedVisibility(toolbarExpanded) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.codex_sign_in))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.codex_sign_in))
+                    }
                 }
             }
         }
