@@ -12,8 +12,8 @@ import me.rerere.hugeicons.stroke.FloppyDisk
 import me.rerere.hugeicons.stroke.InformationCircle
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.CheckmarkCircle02
-import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Tick01
+import me.rerere.hugeicons.stroke.Search01
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -934,7 +934,7 @@ private fun ModelSettingsForm(
                             onValueChange = {
                                 onModelChange(model.copy(displayName = it.trim()))
                             },
-                            label = { Text(stringResource(if (isEdit) R.string.setting_provider_page_model_name else R.string.setting_provider_page_model_display_name)) },
+                            label = { Text(stringResource(R.string.setting_provider_page_model_display_name)) },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = {
                                 if (!isEdit) {
@@ -1451,10 +1451,14 @@ private fun ModelTypeSelector(
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         ModelType.entries.forEachIndexed { index, type ->
+            val typeWeight by animateFloatAsState(
+                targetValue = if (selectedType == type) 1.3f else 1f,
+                label = "typeWeight",
+            )
             TonalToggleButton(
                 checked = selectedType == type,
                 onCheckedChange = { onTypeSelected(type) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(typeWeight),
                 colors = ToggleButtonDefaults.tonalToggleButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1517,14 +1521,26 @@ private fun ModelModalitySelector(
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
                 ) {
-                    Text(
-                        text = stringResource(
-                            when (modality) {
-                                Modality.TEXT -> R.string.setting_provider_page_text
-                                Modality.IMAGE -> R.string.setting_provider_page_image
-                            }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (modality in inputModalities) {
+                            Icon(
+                                HugeIcons.Tick01,
+                                null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                when (modality) {
+                                    Modality.TEXT -> R.string.setting_provider_page_text
+                                    Modality.IMAGE -> R.string.setting_provider_page_image
+                                }
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -1558,14 +1574,26 @@ private fun ModelModalitySelector(
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
                 ) {
-                    Text(
-                        text = stringResource(
-                            when (modality) {
-                                Modality.TEXT -> R.string.setting_provider_page_text
-                                Modality.IMAGE -> R.string.setting_provider_page_image
-                            }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (modality in outputModalities) {
+                            Icon(
+                                HugeIcons.Tick01,
+                                null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                when (modality) {
+                                    Modality.TEXT -> R.string.setting_provider_page_text
+                                    Modality.IMAGE -> R.string.setting_provider_page_image
+                                }
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -1606,14 +1634,26 @@ fun ModalAbilitySelector(
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
             ) {
-                Text(
-                    text = stringResource(
-                        when (ability) {
-                            ModelAbility.TOOL -> R.string.setting_provider_page_tool
-                            ModelAbility.REASONING -> R.string.setting_provider_page_reasoning
-                        }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (ability in abilities) {
+                        Icon(
+                            HugeIcons.Tick01,
+                            null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(
+                            when (ability) {
+                                ModelAbility.TOOL -> R.string.setting_provider_page_tool
+                                ModelAbility.REASONING -> R.string.setting_provider_page_reasoning
+                            }
+                        )
                     )
-                )
+                }
             }
         }
     }
@@ -1656,17 +1696,6 @@ private fun ModelCard(
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    sheetState.hide()
-                                    dialogState.dismiss()
-                                }
-                            },
-                            modifier = Modifier.align(Alignment.CenterStart)
-                        ) {
-                            Icon(HugeIcons.Cancel01, null)
-                        }
                         Text(
                             text = stringResource(R.string.setting_provider_page_edit_model),
                             style = MaterialTheme.typography.titleLarge,

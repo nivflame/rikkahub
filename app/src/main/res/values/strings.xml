@@ -940,7 +940,7 @@
   <string name="setting_provider_page_api_path">API Path</string>
   <string name="setting_provider_page_avaliable_models">Available Models</string>
   <string name="setting_provider_page_balance_api_path">URL</string>
-  <string name="setting_provider_page_balance_info">"Get account balance "</string>
+  <string name="setting_provider_page_balance_info">Get Account Balance</string>
   <string name="setting_provider_page_balance_json_key">Result JSON Key</string>
   <string name="setting_provider_page_basic_settings">Basic Settings</string>
   <string name="setting_provider_page_chat_model">Chat</string>
@@ -972,7 +972,6 @@
   <string name="setting_provider_page_model_display_name_placeholder">e.g.: GPT-3.5, for UI display</string>
   <string name="setting_provider_page_model_id">Model ID</string>
   <string name="setting_provider_page_model_id_placeholder">e.g.: gpt-3.5-turbo</string>
-  <string name="setting_provider_page_model_name">Model Name</string>
   <string name="setting_provider_page_model_type">Model Type</string>
   <string name="setting_provider_page_models">Models</string>
   <string name="setting_provider_page_name">Name</string>
@@ -999,7 +998,7 @@
   <string name="setting_provider_page_test_connection">Test Connection</string>
   <string name="setting_provider_page_text">Text</string>
   <string name="setting_provider_page_title">Providers</string>
-  <string name="setting_provider_page_tool">Tool</string>
+  <string name="setting_provider_page_tool">Tool Calling</string>
   <string name="setting_provider_page_use_service_account">Use Service Account</string>
   <string name="setting_provider_page_vertex_ai">Vertex AI</string>
   <string name="setting_tts_page_add">Add</string>
