@@ -65,6 +65,7 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.UserMultiple02
+import me.rerere.hugeicons.stroke.LoginSquare01
 import me.rerere.hugeicons.stroke.Logout01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.rikkahub.ui.components.ui.RabbitLoadingIndicator
@@ -209,6 +210,12 @@ fun CodexProviderConfigure(
                 } else if (accounts.isEmpty()) {
                     item(
                         onClick = oauthManager::startLogin,
+                        leadingContent = {
+                            Icon(
+                                HugeIcons.LoginSquare01,
+                                contentDescription = null,
+                            )
+                        },
                         headlineContent = {
                             Text(
                                 text = stringResource(R.string.codex_sign_in),
@@ -306,60 +313,13 @@ fun CodexProviderConfigure(
             }
         }
 
-        if (accounts.isNotEmpty()) {
+        if (!provider.poolEnabled && accounts.firstOrNull()?.usage != null) {
             CardGroup(
                 title = { Text("Usage") }
             ) {
-                if (provider.poolEnabled) {
-                    listOf(
-                        300L to R.string.codex_five_hour_limit,
-                        10_080L to R.string.codex_weekly_limit,
-                        43_200L to R.string.codex_monthly_limit,
-                    ).forEach { (windowMinutes, labelRes) ->
-                        val totalRemaining = accounts.sumOf { account ->
-                            val windows = listOfNotNull(account.usage?.primary, account.usage?.secondary)
-                            val window = windows.firstOrNull { it.windowMinutes == windowMinutes }
-                                ?: return@sumOf 0
-                            (100.0 - window.usedPercent).coerceIn(0.0, 100.0).roundToInt()
-                        }
-                        item(
-                            headlineContent = {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.codex_percent, totalRemaining),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = if (totalRemaining == 0) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            Color.Unspecified
-                                        },
-                                    )
-                                }
-                            },
-                            supportingContent = {
-                                val progress by animateFloatAsState(
-                                    targetValue = totalRemaining / 100f,
-                                    label = "usageProgress",
-                                )
-                                LinearWavyProgressIndicator(
-                                    progress = { progress.coerceIn(0f, 1f) },
-                                    amplitude = { 1f },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            },
-                        )
-                    }
-                } else {
-                    val account = accounts.first()
-                    val windows = listOfNotNull(account.usage?.primary, account.usage?.secondary)
-                    listOf(
+                val account = accounts.first()
+                val windows = listOfNotNull(account.usage?.primary, account.usage?.secondary)
+                listOf(
                         300L to R.string.codex_five_hour_limit,
                         10_080L to R.string.codex_weekly_limit,
                         43_200L to R.string.codex_monthly_limit,
@@ -414,7 +374,6 @@ fun CodexProviderConfigure(
                             },
                         )
                     }
-                }
             }
         }
     }
