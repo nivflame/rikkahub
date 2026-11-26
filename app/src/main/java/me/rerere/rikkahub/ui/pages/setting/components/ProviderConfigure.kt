@@ -55,7 +55,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.dokar.sonner.ToastType
 import me.rerere.ai.provider.ClaudePromptCacheTtl
-import me.rerere.ai.provider.PoolableProvider
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.ProxyConfig
 import me.rerere.ai.provider.proxyAuthenticator
@@ -120,32 +119,13 @@ fun ProviderConfigure(
             is ProviderSetting.Claude -> ProviderConfigureClaude(provider, onEdit)
             is ProviderSetting.Codex -> CodexProviderConfigure(provider, onEdit)
         }
-
-        if (provider is PoolableProvider) {
-            CardGroup {
-                toggleItem(
-                    label = "Rotate Accounts",
-                    checked = provider.poolEnabled,
-                    onClick = { onEdit(provider.updatePool(!provider.poolEnabled, provider.poolAccounts)) },
-                )
-            }
-        }
     }
 }
 
+data class ProxyStatus(val text: String?, val isError: Boolean)
+
 @Composable
-fun <T : ProviderSetting> ProxyCard(
-    provider: T,
-    onEdit: (T) -> Unit,
-) {
-    val config = provider.proxyConfig
-    var showProxySheet by remember { mutableStateOf(false) }
-    var passwordVisible by remember { mutableStateOf(false) }
-
-    fun update(newConfig: ProxyConfig) {
-        onEdit(provider.withProxyConfig(newConfig) as T)
-    }
-
+fun rememberProxyStatus(config: ProxyConfig): ProxyStatus {
     var status by remember(config) { mutableStateOf<String?>(null) }
     var isError by remember(config) { mutableStateOf(false) }
     LaunchedEffect(config) {
@@ -179,91 +159,98 @@ fun <T : ProviderSetting> ProxyCard(
         }
         isError = result.isFailure || code != 204
     }
+    return ProxyStatus(status, isError)
+}
 
-    CardGroup {
-        item(
-            onClick = { showProxySheet = true },
-            headlineContent = { Text("Proxy", style = MaterialTheme.typography.titleMedium) },
-            trailingContent = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ProxyStatusDot(status = status, isError = isError, enabled = config.enabled, address = config.address)
-                    Icon(HugeIcons.ArrowRight01, null)
-                }
-            },
-        )
-    }
-
-    if (showProxySheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showProxySheet = false },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+fun CardGroupScope.proxyLauncherItem(config: ProxyConfig, status: ProxyStatus, onClick: () -> Unit) {
+    item(
+        onClick = onClick,
+        headlineContent = { Text("Proxy", style = MaterialTheme.typography.titleMedium) },
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        text = "Proxy Server",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = config.enabled,
-                        onCheckedChange = { update(config.copy(enabled = it)) },
-                    )
-                }
-                CardGroup(modifier = Modifier.padding(top = 16.dp)) {
-                    item(
-                        headlineContent = { FieldLabel("Address") },
-                        supportingContent = {
-                            OutlinedTextField(
-                                value = config.address,
-                                onValueChange = { update(config.copy(address = it.trim())) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                            )
-                        },
-                    )
-                    item(
-                        headlineContent = { FieldLabel("User (optional)") },
-                        supportingContent = {
-                            OutlinedTextField(
-                                value = config.username,
-                                onValueChange = { update(config.copy(username = it)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                            )
-                        },
-                    )
-                    item(
-                        headlineContent = { FieldLabel("Password (optional)") },
-                        supportingContent = {
-                            OutlinedTextField(
-                                value = config.password,
-                                onValueChange = { update(config.copy(password = it)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                                trailingIcon = {
-                                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                        Icon(
-                                            if (passwordVisible) HugeIcons.ViewOff else HugeIcons.View,
-                                            contentDescription = null,
-                                        )
-                                    }
-                                },
-                            )
-                        },
-                    )
-                }
+                ProxyStatusDot(status = status.text, isError = status.isError, enabled = config.enabled, address = config.address)
+                Icon(HugeIcons.ArrowRight01, null)
+            }
+        },
+    )
+}
+
+@Composable
+fun ProxySheet(
+    config: ProxyConfig,
+    onDismiss: () -> Unit,
+    onUpdate: (ProxyConfig) -> Unit,
+) {
+    var passwordVisible by remember { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = "Proxy Server",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = config.enabled,
+                    onCheckedChange = { onUpdate(config.copy(enabled = it)) },
+                )
+            }
+            CardGroup(modifier = Modifier.padding(top = 16.dp)) {
+                item(
+                    headlineContent = { FieldLabel("Address") },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = config.address,
+                            onValueChange = { onUpdate(config.copy(address = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel("User (optional)") },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = config.username,
+                            onValueChange = { onUpdate(config.copy(username = it)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel("Password (optional)") },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = config.password,
+                            onValueChange = { onUpdate(config.copy(password = it)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        if (passwordVisible) HugeIcons.ViewOff else HugeIcons.View,
+                                        contentDescription = null,
+                                    )
+                                }
+                            },
+                        )
+                    },
+                )
             }
         }
     }
@@ -314,13 +301,6 @@ private fun ProxyStatusDot(status: String?, isError: Boolean, enabled: Boolean, 
             .scale(scale)
             .background(color, CircleShape),
     )
-}
-
-private fun ProviderSetting.withProxyConfig(config: ProxyConfig): ProviderSetting = when (this) {
-    is ProviderSetting.OpenAI -> copy(proxyConfig = config)
-    is ProviderSetting.Google -> copy(proxyConfig = config)
-    is ProviderSetting.Claude -> copy(proxyConfig = config)
-    is ProviderSetting.Codex -> copy(proxyConfig = config)
 }
 
 fun ProviderSetting.convertTo(type: KClass<out ProviderSetting>): ProviderSetting {
@@ -448,21 +428,12 @@ private fun ProviderConfigureOpenAI(
 
     provider.description()
 
-    val enableLabel = stringResource(R.string.setting_provider_page_enable)
-
-    CardGroup {
-        toggleItem(
-            label = enableLabel,
-            checked = provider.enabled,
-            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
-        )
-    }
-
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
     val baseUrlLabel = stringResource(R.string.setting_provider_page_api_base_url)
     val apiPathLabel = stringResource(R.string.setting_provider_page_api_path)
     var keyVisible by remember { mutableStateOf(false) }
+    var showQuotaSheet by remember { mutableStateOf(false) }
 
     CardGroup {
         item(
@@ -524,12 +495,34 @@ private fun ProviderConfigureOpenAI(
                 )
             },
         )
+        quotaLauncherItem(provider = provider, balanceOption = provider.balanceOption) { showQuotaSheet = true }
+    }
+
+    if (showQuotaSheet) {
+        QuotaSheet(
+            balanceOption = provider.balanceOption,
+            onDismiss = { showQuotaSheet = false },
+            onEdit = { onEdit(provider.copy(balanceOption = it)) },
+        )
     }
 
     val responseAPIWarning = stringResource(R.string.setting_provider_page_response_api_warning)
     val responseAPILabel = stringResource(R.string.setting_provider_page_response_api)
     val includeHistoryReasoningLabel = stringResource(R.string.setting_provider_page_include_history_reasoning)
+    val proxyStatus = rememberProxyStatus(provider.proxyConfig)
+    var showProxySheet by remember { mutableStateOf(false) }
     CardGroup {
+        proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
+        toggleItem(
+            label = "Rotate Accounts",
+            checked = provider.poolEnabled,
+            onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
+        )
+        toggleItem(
+            label = "Auto Retry",
+            checked = provider.autoRetry,
+            onClick = { onEdit(provider.copy(autoRetry = !provider.autoRetry)) },
+        )
         toggleItem(
             label = responseAPILabel,
             checked = provider.useResponseApi,
@@ -546,14 +539,15 @@ private fun ProviderConfigureOpenAI(
             checked = provider.includeHistoryReasoning,
             onClick = { onEdit(provider.copy(includeHistoryReasoning = !provider.includeHistoryReasoning)) },
         )
-        toggleItem(
-            label = "Auto Retry",
-            checked = provider.autoRetry,
-            onClick = { onEdit(provider.copy(autoRetry = !provider.autoRetry)) },
-        )
     }
 
-    ProxyCard(provider = provider, onEdit = onEdit)
+    if (showProxySheet) {
+        ProxySheet(
+            config = provider.proxyConfig,
+            onDismiss = { showProxySheet = false },
+            onUpdate = { onEdit(provider.copy(proxyConfig = it)) },
+        )
+    }
 }
 
 @Composable
@@ -562,16 +556,6 @@ private fun ProviderConfigureClaude(
     onEdit: (provider: ProviderSetting.Claude) -> Unit
 ) {
     provider.description()
-
-    val enableLabel = stringResource(R.string.setting_provider_page_enable)
-
-    CardGroup {
-        toggleItem(
-            label = enableLabel,
-            checked = provider.enabled,
-            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
-        )
-    }
 
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
@@ -628,7 +612,15 @@ private fun ProviderConfigureClaude(
     }
 
     val promptCachingLabel = stringResource(R.string.setting_provider_page_claude_prompt_caching)
+    val proxyStatus = rememberProxyStatus(provider.proxyConfig)
+    var showProxySheet by remember { mutableStateOf(false) }
     CardGroup {
+        proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
+        toggleItem(
+            label = "Rotate Accounts",
+            checked = provider.poolEnabled,
+            onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
+        )
         toggleItem(
             label = promptCachingLabel,
             checked = provider.promptCaching,
@@ -689,7 +681,13 @@ private fun ProviderConfigureClaude(
         }
     }
 
-    ProxyCard(provider = provider, onEdit = onEdit)
+    if (showProxySheet) {
+        ProxySheet(
+            config = provider.proxyConfig,
+            onDismiss = { showProxySheet = false },
+            onUpdate = { onEdit(provider.copy(proxyConfig = it)) },
+        )
+    }
 }
 
 @Composable
@@ -729,16 +727,6 @@ private fun ProviderConfigureGoogle(
     }
 
     provider.description()
-
-    val enableLabel = stringResource(R.string.setting_provider_page_enable)
-
-    CardGroup {
-        toggleItem(
-            label = enableLabel,
-            checked = provider.enabled,
-            onClick = { onEdit(provider.copy(enabled = !provider.enabled)) },
-        )
-    }
 
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
@@ -890,7 +878,24 @@ private fun ProviderConfigureGoogle(
         }
     }
 
-    ProxyCard(provider = provider, onEdit = onEdit)
+    val proxyStatus = rememberProxyStatus(provider.proxyConfig)
+    var showProxySheet by remember { mutableStateOf(false) }
+    CardGroup {
+        proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
+        toggleItem(
+            label = "Rotate Accounts",
+            checked = provider.poolEnabled,
+            onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
+        )
+    }
+
+    if (showProxySheet) {
+        ProxySheet(
+            config = provider.proxyConfig,
+            onDismiss = { showProxySheet = false },
+            onUpdate = { onEdit(provider.copy(proxyConfig = it)) },
+        )
+    }
 }
 
 private fun CardGroupScope.apiKeyItem(

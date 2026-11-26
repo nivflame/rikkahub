@@ -2,7 +2,6 @@ package me.rerere.rikkahub.ui.pages.setting
 
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Share01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.FloppyDisk
 import me.rerere.hugeicons.stroke.CheckmarkCircle02
@@ -47,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -82,9 +82,7 @@ import me.rerere.ai.provider.PoolableProvider
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.AutoAIIcon
-import me.rerere.rikkahub.ui.components.ui.ShareSheet
 import me.rerere.rikkahub.ui.components.ui.SiliconFlowPowerByIcon
-import me.rerere.rikkahub.ui.components.ui.rememberShareSheetState
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.pages.assistant.detail.CustomBodies
 import me.rerere.rikkahub.ui.pages.assistant.detail.CustomHeaders
@@ -93,7 +91,6 @@ import me.rerere.rikkahub.ui.pages.setting.components.ModelList
 import me.rerere.rikkahub.ui.pages.setting.components.ProviderConfigure
 import me.rerere.rikkahub.ui.pages.setting.components.ProviderPoolSection
 import me.rerere.rikkahub.ui.pages.setting.components.ProviderConnectionTester
-import me.rerere.rikkahub.ui.pages.setting.components.SettingProviderBalanceOption
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.plus
 import org.koin.androidx.compose.koinViewModel
@@ -191,15 +188,19 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                     }
                 },
                 actions = {
-                    val shareSheetState = rememberShareSheetState()
-                    ShareSheet(shareSheetState)
-                    IconButton(
-                        onClick = {
-                            shareSheetState.show(provider)
-                        }
-                    ) {
-                        Icon(HugeIcons.Share01, null)
-                    }
+                    Switch(
+                        checked = currentProvider.enabled,
+                        onCheckedChange = { enabled ->
+                            onEdit(
+                                when (val p = currentProvider) {
+                                    is ProviderSetting.OpenAI -> p.copy(enabled = enabled)
+                                    is ProviderSetting.Google -> p.copy(enabled = enabled)
+                                    is ProviderSetting.Claude -> p.copy(enabled = enabled)
+                                    is ProviderSetting.Codex -> p.copy(enabled = enabled)
+                                }
+                            )
+                        },
+                    )
                 }
             )
         },
@@ -393,14 +394,6 @@ private fun SettingProviderConfigPage(
             provider = provider,
             onEdit = onEdit
         )
-
-        if (provider is ProviderSetting.OpenAI) {
-            SettingProviderBalanceOption(
-                provider = provider,
-                balanceOption = provider.balanceOption,
-                onEdit = { onEdit(provider.copyProvider(balanceOption = it)) }
-            )
-        }
 
         // 硅基流动图标
         if (provider is ProviderSetting.OpenAI && provider.baseUrl.contains("siliconflow.cn")) {

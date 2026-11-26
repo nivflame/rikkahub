@@ -75,7 +75,7 @@ import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.AutoAIIcon
 import me.rerere.rikkahub.ui.components.ui.CardGroup
-import me.rerere.rikkahub.ui.components.ui.SwipeDeleteBackground
+import me.rerere.rikkahub.ui.components.ui.SwipeActionButtons
 import me.rerere.rikkahub.ui.components.ui.Tag
 import me.rerere.rikkahub.ui.components.ui.TagType
 import me.rerere.rikkahub.ui.components.ui.decodeProviderSetting
@@ -123,13 +123,6 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     BackButton()
                 },
                 actions = {
-                    ImportProviderButton {
-                        vm.updateSettings(
-                            settings.copy(
-                                providers = listOf(it.copyProvider(Uuid.random())) + settings.providers
-                            )
-                        )
-                    }
                     AddButton {
                         vm.updateSettings(
                             settings.copy(
@@ -535,7 +528,7 @@ private fun ProviderItem(
     SwipeToDismissBox(
         state = swipeToDismissBoxState,
         backgroundContent = {
-            SwipeDeleteBackground(
+            SwipeActionButtons(
                 state = swipeToDismissBoxState,
                 onDelete = onDelete,
                 deleteContentDescription = stringResource(R.string.chat_page_delete),
