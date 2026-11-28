@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -45,15 +45,15 @@ class SwipeToRevealState(private val revealPx: Float) {
         offset.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
     }
 
-    fun dragBy(deltaPx: Float) {
+    suspend fun dragBy(deltaPx: Float) {
         val next = (offset.value + deltaPx).coerceIn(-revealPx, 0f)
-        offset.trySnapTo(next)
+        offset.snapTo(next)
     }
 }
 
 @Composable
 fun rememberSwipeToRevealState(): SwipeToRevealState {
-    val revealPx = with(LocalDensity.current) { 184.dp.toPx() }
+    val revealPx = with(LocalDensity.current) { 120.dp.toPx() }
     return remember { SwipeToRevealState(revealPx) }
 }
 
@@ -76,7 +76,7 @@ fun SwipeToRevealBox(
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { change, amount ->
                                 change.consume()
-                                state.dragBy(amount)
+                                scope.launch { state.dragBy(amount) }
                             },
                             onDragEnd = { scope.launch { state.settle() } },
                             onDragCancel = { scope.launch { state.settle() } },
@@ -101,17 +101,17 @@ fun SwipeActionButtons(
     Row(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxHeight()
-                .width(72.dp)
+                .height(56.dp)
+                .width(48.dp)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge)
                 .clickable { scope.launch { state.close() } }
-                .padding(horizontal = 16.dp),
+                .padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -122,14 +122,14 @@ fun SwipeActionButtons(
         }
         Box(
             modifier = Modifier
-                .fillMaxHeight()
-                .width(72.dp)
+                .height(56.dp)
+                .width(48.dp)
                 .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.extraLarge)
                 .clickable {
                     onDelete()
                     scope.launch { state.close() }
                 }
-                .padding(horizontal = 16.dp),
+                .padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
