@@ -626,59 +626,61 @@ private fun ProviderConfigureClaude(
             checked = provider.promptCaching,
             onClick = { onEdit(provider.copy(promptCaching = !provider.promptCaching)) },
         )
-        if (provider.promptCaching) {
-            item(
-                headlineContent = {
-                    Text(
-                        text = stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
-                supportingContent = {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
-                            val segmentWeight by animateFloatAsState(
-                                targetValue = if (provider.promptCacheTtl == ttl) 1.5f else 1f,
-                                label = "ttlWeight",
-                            )
-                            TonalToggleButton(
-                                checked = provider.promptCacheTtl == ttl,
-                                onCheckedChange = { onEdit(provider.copy(promptCacheTtl = ttl)) },
-                                modifier = Modifier
-                                    .weight(segmentWeight)
-                                    .heightIn(min = ButtonDefaults.MediumContainerHeight),
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    ClaudePromptCacheTtl.entries.size - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                colors = ToggleButtonDefaults.toggleButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        when (ttl) {
-                                            ClaudePromptCacheTtl.FIVE_MINUTES -> R.string.setting_provider_page_claude_prompt_cache_ttl_5m
-                                            ClaudePromptCacheTtl.ONE_HOUR -> R.string.setting_provider_page_claude_prompt_cache_ttl_1h
-                                        }
-                                    )
+    }
+    CardGroup {
+        item(
+            modifier = if (provider.promptCaching) Modifier else Modifier.graphicsLayer { alpha = 0.38f },
+            headlineContent = {
+                Text(
+                    text = stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
+            supportingContent = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
+                        val segmentWeight by animateFloatAsState(
+                            targetValue = if (provider.promptCacheTtl == ttl) 1.5f else 1f,
+                            label = "ttlWeight",
+                        )
+                        TonalToggleButton(
+                            checked = provider.promptCacheTtl == ttl,
+                            onCheckedChange = { onEdit(provider.copy(promptCacheTtl = ttl)) },
+                            enabled = provider.promptCaching,
+                            modifier = Modifier
+                                .weight(segmentWeight)
+                                .heightIn(min = ButtonDefaults.MediumContainerHeight),
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                ClaudePromptCacheTtl.entries.size - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = ToggleButtonDefaults.toggleButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    when (ttl) {
+                                        ClaudePromptCacheTtl.FIVE_MINUTES -> R.string.setting_provider_page_claude_prompt_cache_ttl_5m
+                                        ClaudePromptCacheTtl.ONE_HOUR -> R.string.setting_provider_page_claude_prompt_cache_ttl_1h
+                                    }
                                 )
-                            }
+                            )
                         }
                     }
-                },
-            )
-        }
+                }
+            },
+        )
     }
 
     if (showProxySheet) {
