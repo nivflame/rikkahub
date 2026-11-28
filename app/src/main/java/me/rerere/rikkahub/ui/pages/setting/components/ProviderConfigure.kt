@@ -432,6 +432,8 @@ private fun ProviderConfigureOpenAI(
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
     val baseUrlLabel = stringResource(R.string.setting_provider_page_api_base_url)
     val apiPathLabel = stringResource(R.string.setting_provider_page_api_path)
+    val responseAPIWarning = stringResource(R.string.setting_provider_page_response_api_warning)
+    val responseAPILabel = stringResource(R.string.setting_provider_page_response_api)
     var keyVisible by remember { mutableStateOf(false) }
     var showQuotaSheet by remember { mutableStateOf(false) }
 
@@ -496,6 +498,17 @@ private fun ProviderConfigureOpenAI(
             },
         )
         quotaLauncherItem(provider = provider, balanceOption = provider.balanceOption) { showQuotaSheet = true }
+        toggleItem(
+            label = responseAPILabel,
+            checked = provider.useResponseApi,
+            onClick = {
+                val newValue = !provider.useResponseApi
+                onEdit(provider.copy(useResponseApi = newValue))
+                if (newValue && provider.baseUrl.toHttpUrlOrNull()?.host != "api.openai.com") {
+                    toaster.show(message = responseAPIWarning, type = ToastType.Warning)
+                }
+            },
+        )
     }
 
     if (showQuotaSheet) {
@@ -506,8 +519,6 @@ private fun ProviderConfigureOpenAI(
         )
     }
 
-    val responseAPIWarning = stringResource(R.string.setting_provider_page_response_api_warning)
-    val responseAPILabel = stringResource(R.string.setting_provider_page_response_api)
     val includeHistoryReasoningLabel = stringResource(R.string.setting_provider_page_include_history_reasoning)
     val proxyStatus = rememberProxyStatus(provider.proxyConfig)
     var showProxySheet by remember { mutableStateOf(false) }
@@ -522,17 +533,6 @@ private fun ProviderConfigureOpenAI(
             label = "Auto Retry",
             checked = provider.autoRetry,
             onClick = { onEdit(provider.copy(autoRetry = !provider.autoRetry)) },
-        )
-        toggleItem(
-            label = responseAPILabel,
-            checked = provider.useResponseApi,
-            onClick = {
-                val newValue = !provider.useResponseApi
-                onEdit(provider.copy(useResponseApi = newValue))
-                if (newValue && provider.baseUrl.toHttpUrlOrNull()?.host != "api.openai.com") {
-                    toaster.show(message = responseAPIWarning, type = ToastType.Warning)
-                }
-            },
         )
         toggleItem(
             label = includeHistoryReasoningLabel,
