@@ -115,6 +115,7 @@ fun CodexProviderConfigure(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         CardGroup {
+            proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
             toggleItem(
                 label = "Rotate Accounts",
                 checked = provider.rotation != CodexRotationMode.OFF,
@@ -186,7 +187,6 @@ fun CodexProviderConfigure(
                     },
                 )
             }
-            proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
         }
 
         CardGroup(
