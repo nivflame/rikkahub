@@ -139,6 +139,21 @@ fun SwipeActionButtons(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            modifier = Modifier
+                .height(56.dp)
+                .width(48.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge)
+                .clickable { scope.launch { state.close(); coordinator?.release(state) } }
+                .padding(8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = HugeIcons.Cancel01,
+                contentDescription = cancelContentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (onDuplicate != null) {
             Box(
                 modifier = Modifier
@@ -158,21 +173,6 @@ fun SwipeActionButtons(
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
-        }
-        Box(
-            modifier = Modifier
-                .height(56.dp)
-                .width(48.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge)
-                .clickable { scope.launch { state.close(); coordinator?.release(state) } }
-                .padding(8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = HugeIcons.Cancel01,
-                contentDescription = cancelContentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         Box(
             modifier = Modifier
