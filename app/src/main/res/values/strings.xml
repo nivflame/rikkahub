@@ -977,7 +977,7 @@
   <string name="setting_provider_page_no_qr_found">No valid QR code found</string>
   <string name="setting_provider_page_output_modality">Output Modality</string>
   <string name="setting_provider_page_private_key">Private Key</string>
-  <string name="setting_provider_page_project_id">Project Id</string>
+  <string name="setting_provider_page_project_id">Project ID</string>
   <string name="setting_provider_page_qr_decode_failed">Failed to parse QR code: %s</string>
   <string name="setting_provider_page_reasoning">Reasoning</string>
   <string name="setting_provider_page_response_api">Response API</string>

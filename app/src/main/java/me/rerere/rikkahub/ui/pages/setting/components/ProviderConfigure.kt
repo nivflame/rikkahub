@@ -65,8 +65,10 @@ import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
 import me.rerere.rikkahub.utils.writeClipboardText
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.ArrowDown01
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Copy01
+import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.hugeicons.stroke.Refresh03
 import me.rerere.hugeicons.stroke.View
 import me.rerere.hugeicons.stroke.ViewOff
@@ -432,6 +434,8 @@ private fun ProviderConfigureOpenAI(
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
     val baseUrlLabel = stringResource(R.string.setting_provider_page_api_base_url)
     val apiPathLabel = stringResource(R.string.setting_provider_page_api_path)
+    val responseAPIWarning = stringResource(R.string.setting_provider_page_response_api_warning)
+    val responseAPILabel = stringResource(R.string.setting_provider_page_response_api)
     var keyVisible by remember { mutableStateOf(false) }
     var showQuotaSheet by remember { mutableStateOf(false) }
 
@@ -496,6 +500,17 @@ private fun ProviderConfigureOpenAI(
             },
         )
         quotaLauncherItem(provider = provider, balanceOption = provider.balanceOption) { showQuotaSheet = true }
+        toggleItem(
+            label = responseAPILabel,
+            checked = provider.useResponseApi,
+            onClick = {
+                val newValue = !provider.useResponseApi
+                onEdit(provider.copy(useResponseApi = newValue))
+                if (newValue && provider.baseUrl.toHttpUrlOrNull()?.host != "api.openai.com") {
+                    toaster.show(message = responseAPIWarning, type = ToastType.Warning)
+                }
+            },
+        )
     }
 
     if (showQuotaSheet) {
@@ -506,8 +521,6 @@ private fun ProviderConfigureOpenAI(
         )
     }
 
-    val responseAPIWarning = stringResource(R.string.setting_provider_page_response_api_warning)
-    val responseAPILabel = stringResource(R.string.setting_provider_page_response_api)
     val includeHistoryReasoningLabel = stringResource(R.string.setting_provider_page_include_history_reasoning)
     val proxyStatus = rememberProxyStatus(provider.proxyConfig)
     var showProxySheet by remember { mutableStateOf(false) }
@@ -522,17 +535,6 @@ private fun ProviderConfigureOpenAI(
             label = "Auto Retry",
             checked = provider.autoRetry,
             onClick = { onEdit(provider.copy(autoRetry = !provider.autoRetry)) },
-        )
-        toggleItem(
-            label = responseAPILabel,
-            checked = provider.useResponseApi,
-            onClick = {
-                val newValue = !provider.useResponseApi
-                onEdit(provider.copy(useResponseApi = newValue))
-                if (newValue && provider.baseUrl.toHttpUrlOrNull()?.host != "api.openai.com") {
-                    toaster.show(message = responseAPIWarning, type = ToastType.Warning)
-                }
-            },
         )
         toggleItem(
             label = includeHistoryReasoningLabel,
@@ -621,64 +623,66 @@ private fun ProviderConfigureClaude(
             checked = provider.poolEnabled,
             onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
         )
+    }
+    CardGroup {
         toggleItem(
             label = promptCachingLabel,
             checked = provider.promptCaching,
             onClick = { onEdit(provider.copy(promptCaching = !provider.promptCaching)) },
         )
-        if (provider.promptCaching) {
-            item(
-                headlineContent = {
-                    Text(
-                        text = stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
-                supportingContent = {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
-                            val segmentWeight by animateFloatAsState(
-                                targetValue = if (provider.promptCacheTtl == ttl) 1.5f else 1f,
-                                label = "ttlWeight",
-                            )
-                            TonalToggleButton(
-                                checked = provider.promptCacheTtl == ttl,
-                                onCheckedChange = { onEdit(provider.copy(promptCacheTtl = ttl)) },
-                                modifier = Modifier
-                                    .weight(segmentWeight)
-                                    .heightIn(min = ButtonDefaults.MediumContainerHeight),
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    ClaudePromptCacheTtl.entries.size - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                colors = ToggleButtonDefaults.toggleButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        when (ttl) {
-                                            ClaudePromptCacheTtl.FIVE_MINUTES -> R.string.setting_provider_page_claude_prompt_cache_ttl_5m
-                                            ClaudePromptCacheTtl.ONE_HOUR -> R.string.setting_provider_page_claude_prompt_cache_ttl_1h
-                                        }
-                                    )
+        item(
+            modifier = if (provider.promptCaching) Modifier else Modifier.graphicsLayer { alpha = 0.38f },
+            headlineContent = {
+                Text(
+                    text = stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
+            supportingContent = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
+                        val segmentWeight by animateFloatAsState(
+                            targetValue = if (provider.promptCacheTtl == ttl) 1.5f else 1f,
+                            label = "ttlWeight",
+                        )
+                        TonalToggleButton(
+                            checked = provider.promptCacheTtl == ttl,
+                            onCheckedChange = { onEdit(provider.copy(promptCacheTtl = ttl)) },
+                            enabled = provider.promptCaching,
+                            modifier = Modifier
+                                .weight(segmentWeight)
+                                .heightIn(min = ButtonDefaults.MediumContainerHeight),
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                ClaudePromptCacheTtl.entries.size - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = ToggleButtonDefaults.toggleButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    when (ttl) {
+                                        ClaudePromptCacheTtl.FIVE_MINUTES -> R.string.setting_provider_page_claude_prompt_cache_ttl_5m
+                                        ClaudePromptCacheTtl.ONE_HOUR -> R.string.setting_provider_page_claude_prompt_cache_ttl_1h
+                                    }
                                 )
-                            }
+                            )
                         }
                     }
-                },
-            )
-        }
+                }
+            },
+        )
     }
 
     if (showProxySheet) {
@@ -731,7 +735,10 @@ private fun ProviderConfigureGoogle(
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
     val baseUrlLabel = stringResource(R.string.setting_provider_page_api_base_url)
+    val vertexAILabel = stringResource(R.string.setting_provider_page_vertex_ai)
+    val useServiceAccountLabel = stringResource(R.string.setting_provider_page_use_service_account)
     var keyVisible by remember { mutableStateOf(false) }
+    var showServiceSheet by remember { mutableStateOf(false) }
 
     CardGroup {
         item(
@@ -788,91 +795,22 @@ private fun ProviderConfigureGoogle(
                 },
             )
         }
-    }
-
-    val vertexAILabel = stringResource(R.string.setting_provider_page_vertex_ai)
-    val useServiceAccountLabel = stringResource(R.string.setting_provider_page_use_service_account)
-    CardGroup {
         toggleItem(
             label = vertexAILabel,
             checked = provider.vertexAI,
             onClick = { onEdit(provider.copy(vertexAI = !provider.vertexAI)) },
         )
         if (provider.vertexAI) {
-            toggleItem(
-                label = useServiceAccountLabel,
-                checked = provider.useServiceAccount,
-                onClick = { onEdit(provider.copy(useServiceAccount = !provider.useServiceAccount)) },
-            )
-        }
-    }
-
-    if (provider.vertexAI && provider.useServiceAccount) {
-        var privateKeyVisible by remember { mutableStateOf(false) }
-        val importLabel = stringResource(R.string.setting_provider_page_import_service_account_json)
-        val emailLabel = stringResource(R.string.setting_provider_page_service_account_email)
-        val privateKeyLabel = stringResource(R.string.setting_provider_page_private_key)
-        val locationLabel = stringResource(R.string.setting_provider_page_location)
-        val projectIdLabel = stringResource(R.string.setting_provider_page_project_id)
-
-        CardGroup {
             item(
-                onClick = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                onClick = { showServiceSheet = true },
                 headlineContent = {
                     Text(
-                        text = importLabel,
+                        text = useServiceAccountLabel,
                         style = MaterialTheme.typography.titleMedium,
                     )
                 },
-            )
-            item(
-                headlineContent = { FieldLabel(emailLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.serviceAccountEmail,
-                        onValueChange = { onEdit(provider.copy(serviceAccountEmail = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                },
-            )
-            item(
-                headlineContent = { FieldLabel(privateKeyLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.privateKey,
-                        onValueChange = { onEdit(provider.copy(privateKey = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 6,
-                        minLines = 3,
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono),
-                        visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            ApiKeyTrailingIcons(privateKeyVisible, { privateKeyVisible = !privateKeyVisible }, provider.privateKey)
-                        },
-                    )
-                },
-            )
-            item(
-                headlineContent = { FieldLabel(locationLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.location,
-                        onValueChange = { onEdit(provider.copy(location = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                },
-            )
-            item(
-                headlineContent = { FieldLabel(projectIdLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.projectId,
-                        onValueChange = { onEdit(provider.copy(projectId = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
+                trailingContent = {
+                    Icon(HugeIcons.ArrowDown01, null)
                 },
             )
         }
@@ -895,6 +833,117 @@ private fun ProviderConfigureGoogle(
             onDismiss = { showProxySheet = false },
             onUpdate = { onEdit(provider.copy(proxyConfig = it)) },
         )
+    }
+
+    if (showServiceSheet) {
+        ServiceAccountSheet(
+            provider = provider,
+            onDismiss = { showServiceSheet = false },
+            onEdit = onEdit,
+            onImportJson = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+        )
+    }
+}
+
+@Composable
+private fun ServiceAccountSheet(
+    provider: ProviderSetting.Google,
+    onDismiss: () -> Unit,
+    onEdit: (ProviderSetting.Google) -> Unit,
+    onImportJson: () -> Unit,
+) {
+    var privateKeyVisible by remember { mutableStateOf(false) }
+    val importLabel = stringResource(R.string.setting_provider_page_import_service_account_json)
+    val emailLabel = stringResource(R.string.setting_provider_page_service_account_email)
+    val privateKeyLabel = stringResource(R.string.setting_provider_page_private_key)
+    val locationLabel = stringResource(R.string.setting_provider_page_location)
+    val projectIdLabel = stringResource(R.string.setting_provider_page_project_id)
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = "Service Account",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = provider.useServiceAccount,
+                    onCheckedChange = { onEdit(provider.copy(useServiceAccount = it)) },
+                )
+            }
+            CardGroup(modifier = Modifier.padding(top = 16.dp)) {
+                item(
+                    onClick = onImportJson,
+                    headlineContent = {
+                        Text(
+                            text = importLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(HugeIcons.FileImport, null)
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(emailLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.serviceAccountEmail,
+                            onValueChange = { onEdit(provider.copy(serviceAccountEmail = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(privateKeyLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.privateKey,
+                            onValueChange = { onEdit(provider.copy(privateKey = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            maxLines = 6,
+                            minLines = 3,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono),
+                            visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                ApiKeyTrailingIcons(privateKeyVisible, { privateKeyVisible = !privateKeyVisible }, provider.privateKey)
+                            },
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(locationLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.location,
+                            onValueChange = { onEdit(provider.copy(location = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(projectIdLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.projectId,
+                            onValueChange = { onEdit(provider.copy(projectId = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+            }
+        }
     }
 }
 
