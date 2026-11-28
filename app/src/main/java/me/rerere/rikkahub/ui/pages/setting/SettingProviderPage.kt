@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -541,6 +542,7 @@ private fun ProviderItem(
     onDelete: () -> Unit,
     onDuplicate: () -> Unit,
 ) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
     val swipeState = rememberSwipeToRevealState(revealWidth = 176.dp)
     SwipeToRevealBox(
         state = swipeState,
@@ -550,7 +552,7 @@ private fun ProviderItem(
         backgroundContent = {
             SwipeActionButtons(
                 state = swipeState,
-                onDelete = onDelete,
+                onDelete = { showDeleteDialog = true },
                 deleteContentDescription = stringResource(R.string.chat_page_delete),
                 cancelContentDescription = stringResource(R.string.cancel),
                 onDuplicate = onDuplicate,
@@ -612,5 +614,36 @@ private fun ProviderItem(
                 }
             }
         }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = {
+                Text(stringResource(R.string.setting_provider_page_delete_dialog_title))
+            },
+            text = {
+                Text(stringResource(R.string.setting_provider_page_delete_dialog_text))
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            }
+        )
     }
 }
