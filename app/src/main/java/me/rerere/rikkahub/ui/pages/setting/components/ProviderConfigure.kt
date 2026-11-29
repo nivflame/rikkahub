@@ -910,8 +910,7 @@ private fun ServiceAccountSheet(
                             value = provider.privateKey,
                             onValueChange = { onEdit(provider.copy(privateKey = it.trim())) },
                             modifier = Modifier.fillMaxWidth(),
-                            maxLines = 6,
-                            minLines = 3,
+                            singleLine = true,
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono),
                             visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
