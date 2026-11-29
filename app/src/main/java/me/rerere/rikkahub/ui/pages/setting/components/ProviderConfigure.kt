@@ -621,13 +621,13 @@ private fun ProviderConfigureClaude(
             checked = provider.poolEnabled,
             onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
         )
+    }
+    CardGroup {
         toggleItem(
             label = promptCachingLabel,
             checked = provider.promptCaching,
             onClick = { onEdit(provider.copy(promptCaching = !provider.promptCaching)) },
         )
-    }
-    CardGroup {
         item(
             modifier = if (provider.promptCaching) Modifier else Modifier.graphicsLayer { alpha = 0.38f },
             headlineContent = {
