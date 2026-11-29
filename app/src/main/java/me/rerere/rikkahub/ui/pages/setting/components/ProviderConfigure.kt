@@ -739,7 +739,6 @@ private fun ProviderConfigureGoogle(
     val useServiceAccountLabel = stringResource(R.string.setting_provider_page_use_service_account)
     var keyVisible by remember { mutableStateOf(false) }
     var showServiceSheet by remember { mutableStateOf(false) }
-    var privateKeyVisible by remember { mutableStateOf(false) }
 
     CardGroup {
         item(
