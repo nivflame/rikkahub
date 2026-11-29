@@ -65,8 +65,10 @@ import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
 import me.rerere.rikkahub.utils.writeClipboardText
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.ArrowDown01
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Copy01
+import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.hugeicons.stroke.Refresh03
 import me.rerere.hugeicons.stroke.View
 import me.rerere.hugeicons.stroke.ViewOff
@@ -733,7 +735,11 @@ private fun ProviderConfigureGoogle(
     val nameLabel = stringResource(R.string.setting_provider_page_name)
     val apiKeyLabel = stringResource(R.string.setting_provider_page_api_key)
     val baseUrlLabel = stringResource(R.string.setting_provider_page_api_base_url)
+    val vertexAILabel = stringResource(R.string.setting_provider_page_vertex_ai)
+    val useServiceAccountLabel = stringResource(R.string.setting_provider_page_use_service_account)
     var keyVisible by remember { mutableStateOf(false) }
+    var showServiceSheet by remember { mutableStateOf(false) }
+    var privateKeyVisible by remember { mutableStateOf(false) }
 
     CardGroup {
         item(
@@ -790,91 +796,22 @@ private fun ProviderConfigureGoogle(
                 },
             )
         }
-    }
-
-    val vertexAILabel = stringResource(R.string.setting_provider_page_vertex_ai)
-    val useServiceAccountLabel = stringResource(R.string.setting_provider_page_use_service_account)
-    CardGroup {
         toggleItem(
             label = vertexAILabel,
             checked = provider.vertexAI,
             onClick = { onEdit(provider.copy(vertexAI = !provider.vertexAI)) },
         )
         if (provider.vertexAI) {
-            toggleItem(
-                label = useServiceAccountLabel,
-                checked = provider.useServiceAccount,
-                onClick = { onEdit(provider.copy(useServiceAccount = !provider.useServiceAccount)) },
-            )
-        }
-    }
-
-    if (provider.vertexAI && provider.useServiceAccount) {
-        var privateKeyVisible by remember { mutableStateOf(false) }
-        val importLabel = stringResource(R.string.setting_provider_page_import_service_account_json)
-        val emailLabel = stringResource(R.string.setting_provider_page_service_account_email)
-        val privateKeyLabel = stringResource(R.string.setting_provider_page_private_key)
-        val locationLabel = stringResource(R.string.setting_provider_page_location)
-        val projectIdLabel = stringResource(R.string.setting_provider_page_project_id)
-
-        CardGroup {
             item(
-                onClick = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                onClick = { showServiceSheet = true },
                 headlineContent = {
                     Text(
-                        text = importLabel,
+                        text = useServiceAccountLabel,
                         style = MaterialTheme.typography.titleMedium,
                     )
                 },
-            )
-            item(
-                headlineContent = { FieldLabel(emailLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.serviceAccountEmail,
-                        onValueChange = { onEdit(provider.copy(serviceAccountEmail = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                },
-            )
-            item(
-                headlineContent = { FieldLabel(privateKeyLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.privateKey,
-                        onValueChange = { onEdit(provider.copy(privateKey = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 6,
-                        minLines = 3,
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono),
-                        visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            ApiKeyTrailingIcons(privateKeyVisible, { privateKeyVisible = !privateKeyVisible }, provider.privateKey)
-                        },
-                    )
-                },
-            )
-            item(
-                headlineContent = { FieldLabel(locationLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.location,
-                        onValueChange = { onEdit(provider.copy(location = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                },
-            )
-            item(
-                headlineContent = { FieldLabel(projectIdLabel) },
-                supportingContent = {
-                    OutlinedTextField(
-                        value = provider.projectId,
-                        onValueChange = { onEdit(provider.copy(projectId = it.trim())) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
+                trailingContent = {
+                    Icon(HugeIcons.ArrowDown01, null)
                 },
             )
         }
@@ -897,6 +834,117 @@ private fun ProviderConfigureGoogle(
             onDismiss = { showProxySheet = false },
             onUpdate = { onEdit(provider.copy(proxyConfig = it)) },
         )
+    }
+
+    if (showServiceSheet) {
+        ServiceAccountSheet(
+            provider = provider,
+            onDismiss = { showServiceSheet = false },
+            onEdit = onEdit,
+            onImportJson = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+        )
+    }
+}
+
+@Composable
+private fun ServiceAccountSheet(
+    provider: ProviderSetting.Google,
+    onDismiss: () -> Unit,
+    onEdit: (ProviderSetting.Google) -> Unit,
+    onImportJson: () -> Unit,
+) {
+    var privateKeyVisible by remember { mutableStateOf(false) }
+    val importLabel = stringResource(R.string.setting_provider_page_import_service_account_json)
+    val emailLabel = stringResource(R.string.setting_provider_page_service_account_email)
+    val privateKeyLabel = stringResource(R.string.setting_provider_page_private_key)
+    val locationLabel = stringResource(R.string.setting_provider_page_location)
+    val projectIdLabel = stringResource(R.string.setting_provider_page_project_id)
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = "Service Account",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = provider.useServiceAccount,
+                    onCheckedChange = { onEdit(provider.copy(useServiceAccount = it)) },
+                )
+            }
+            CardGroup(modifier = Modifier.padding(top = 16.dp)) {
+                item(
+                    onClick = onImportJson,
+                    headlineContent = {
+                        Text(
+                            text = importLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(HugeIcons.FileImport, null)
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(emailLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.serviceAccountEmail,
+                            onValueChange = { onEdit(provider.copy(serviceAccountEmail = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(privateKeyLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.privateKey,
+                            onValueChange = { onEdit(provider.copy(privateKey = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            maxLines = 6,
+                            minLines = 3,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono),
+                            visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                ApiKeyTrailingIcons(privateKeyVisible, { privateKeyVisible = !privateKeyVisible }, provider.privateKey)
+                            },
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(locationLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.location,
+                            onValueChange = { onEdit(provider.copy(location = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+                item(
+                    headlineContent = { FieldLabel(projectIdLabel) },
+                    supportingContent = {
+                        OutlinedTextField(
+                            value = provider.projectId,
+                            onValueChange = { onEdit(provider.copy(projectId = it.trim())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    },
+                )
+            }
+        }
     }
 }
 
