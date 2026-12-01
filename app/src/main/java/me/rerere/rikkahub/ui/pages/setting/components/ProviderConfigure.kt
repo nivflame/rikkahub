@@ -68,7 +68,6 @@ import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
 import me.rerere.rikkahub.utils.writeClipboardText
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.FileImport
@@ -812,7 +811,7 @@ private fun ProviderConfigureGoogle(
                     )
                 },
                 trailingContent = {
-                    Icon(HugeIcons.ArrowDown01, null)
+                    Icon(HugeIcons.ArrowRight01, null)
                 },
             )
         }
