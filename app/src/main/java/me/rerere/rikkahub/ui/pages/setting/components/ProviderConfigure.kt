@@ -68,7 +68,6 @@ import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
 import me.rerere.rikkahub.utils.writeClipboardText
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.FileImport
@@ -76,7 +75,6 @@ import me.rerere.hugeicons.stroke.Refresh03
 import me.rerere.hugeicons.stroke.View
 import me.rerere.hugeicons.stroke.ViewOff
 import me.rerere.rikkahub.ui.context.LocalToaster
-import me.rerere.rikkahub.ui.theme.JetbrainsMono
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -813,7 +811,7 @@ private fun ProviderConfigureGoogle(
                     )
                 },
                 trailingContent = {
-                    Icon(HugeIcons.ArrowDown01, null)
+                    Icon(HugeIcons.ArrowRight01, null)
                 },
             )
         }
@@ -823,11 +821,13 @@ private fun ProviderConfigureGoogle(
     var showProxySheet by remember { mutableStateOf(false) }
     CardGroup {
         proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
-        toggleItem(
-            label = "Rotate Accounts",
-            checked = provider.poolEnabled,
-            onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
-        )
+        if (!(provider.vertexAI && provider.useServiceAccount)) {
+            toggleItem(
+                label = "Rotate Accounts",
+                checked = provider.poolEnabled,
+                onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
+            )
+        }
     }
 
     if (showProxySheet) {
@@ -916,7 +916,6 @@ private fun ServiceAccountSheet(
                             onValueChange = { onEdit(provider.copy(privateKey = it.trim())) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono),
                             visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
                                 ApiKeyTrailingIcons(privateKeyVisible, { privateKeyVisible = !privateKeyVisible }, provider.privateKey)
