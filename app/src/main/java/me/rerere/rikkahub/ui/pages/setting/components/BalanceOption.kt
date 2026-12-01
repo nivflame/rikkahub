@@ -31,7 +31,6 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.ai.ProviderBalanceText
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
-import me.rerere.rikkahub.ui.theme.JetbrainsMono
 
 private val ApiPathRegex = Regex("""^(/|https?://|\{\{baseUrl\}\})[^ \t\n\r]*$""")
 
@@ -122,7 +121,6 @@ fun QuotaSheet(
                             onValueChange = { onEdit(balanceOption.copy(resultPath = it)) },
                             isError = !isJsonExprValid(balanceOption.resultPath),
                             modifier = Modifier.fillMaxWidth(),
-                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono)
                         )
                     },
                 )
