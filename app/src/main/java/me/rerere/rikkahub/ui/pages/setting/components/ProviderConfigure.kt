@@ -821,11 +821,13 @@ private fun ProviderConfigureGoogle(
     var showProxySheet by remember { mutableStateOf(false) }
     CardGroup {
         proxyLauncherItem(config = provider.proxyConfig, status = proxyStatus) { showProxySheet = true }
-        toggleItem(
-            label = "Rotate Accounts",
-            checked = provider.poolEnabled,
-            onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
-        )
+        if (!(provider.vertexAI && provider.useServiceAccount)) {
+            toggleItem(
+                label = "Rotate Accounts",
+                checked = provider.poolEnabled,
+                onClick = { onEdit(provider.copy(poolEnabled = !provider.poolEnabled)) },
+            )
+        }
     }
 
     if (showProxySheet) {
