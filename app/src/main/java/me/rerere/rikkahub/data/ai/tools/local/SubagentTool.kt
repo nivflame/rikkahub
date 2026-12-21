@@ -7,17 +7,15 @@ import me.rerere.ai.core.Tool
 import me.rerere.rikkahub.data.datastore.Settings
 
 internal fun buildSubagentModelsSection(settings: Settings): String {
-    val default = settings.subagentDefaultModel()?.subagentDisplayName()
-    val extras = settings.subagentExtraModels()
-    val lines = (default?.let { listOf("- $it (default model)") } ?: emptyList()) +
-        extras.map { "- ${it.subagentDisplayName()}" }
+    val lines = buildList {
+        settings.subagentDefaultModel()?.let { add("- ${it.subagentDisplayName()} (default model)") }
+        settings.subagentExtraModels().forEach { add("- ${it.subagentDisplayName()}") }
+    }
     if (lines.isEmpty()) return ""
-    return """
-        Available models:
-        ${lines.joinToString("\n")}
-
-        The model parameter is optional. Omit it to use the default model. Only set model when the user asks for a specific different model, or when the task clearly fits a different model's strengths.
-    """.trimIndent()
+    return "Available models:\n${lines.joinToString("\n")}\n\n" +
+        "The model parameter is optional. Omit it to use the default model. " +
+        "Only set model when the user asks for a specific different model, " +
+        "or when the task clearly fits a different model's strengths."
 }
 
 internal fun buildSubagentTool(settings: Settings): Tool = Tool(

@@ -35,7 +35,6 @@ class SubagentModelsTest {
     ) = Settings(
         subagentModelId = subagentModelId,
         subagentModelIds = subagentModelIds,
-        chatModelId = staleId,
         providers = listOf(ProviderSetting.OpenAI(models = models)),
     )
 
@@ -73,11 +72,6 @@ class SubagentModelsTest {
     }
 
     @Test
-    fun `default model resolves by display name`() {
-        assertEquals("GPT Default", settings(subagentModelId = defaultId).subagentDefaultModel()?.subagentDisplayName())
-    }
-
-    @Test
     fun `default model falls back to current chat model`() {
         val fallback = settings(subagentModelId = null).copy(chatModelId = extraId)
 
@@ -87,6 +81,44 @@ class SubagentModelsTest {
     @Test
     fun `default model is null when nothing resolves`() {
         assertNull(settings(subagentModelId = null).subagentDefaultModel())
+    }
+
+    @Test
+    fun `resolve returns default when name is null`() {
+        assertEquals(defaultId, settings().resolveSubagentModel(null)?.id)
+    }
+
+    @Test
+    fun `resolve accepts the default by name`() {
+        assertEquals(defaultId, settings().resolveSubagentModel("GPT Default")?.id)
+    }
+
+    @Test
+    fun `resolve accepts an extra by name`() {
+        assertEquals(extraId, settings(subagentModelIds = listOf(extraId)).resolveSubagentModel("GPT Extra")?.id)
+    }
+
+    @Test
+    fun `resolve rejects an unknown name`() {
+        assertNull(settings(subagentModelIds = listOf(extraId)).resolveSubagentModel("nope"))
+    }
+
+    @Test
+    fun `resolve rejects an unlisted model even if it exists`() {
+        assertNull(settings(subagentModelIds = listOf(extraId)).resolveSubagentModel("GPT Second"))
+    }
+
+    @Test
+    fun `model names list only extras`() {
+        assertEquals(listOf("GPT Extra"), settings(subagentModelIds = listOf(defaultId, extraId)).subagentModelNames())
+    }
+
+    @Test
+    fun `models section is fully dedented`() {
+        val section = buildSubagentModelsSection(settings(subagentModelIds = listOf(extraId)))
+
+        assertFalse(section.contains("\n- "))
+        assertTrue(section.startsWith("Available models:\n- GPT Default (default model)\n- GPT Extra\n\n"))
     }
 
     @Test
@@ -112,7 +144,6 @@ class SubagentModelsTest {
         assertTrue(section.contains("Available models:"))
         assertTrue(section.contains("- GPT Default (default model)"))
         assertTrue(section.contains("- GPT Extra"))
-        assertFalse(section.contains("{{modelsSection}}"))
     }
 
     @Test

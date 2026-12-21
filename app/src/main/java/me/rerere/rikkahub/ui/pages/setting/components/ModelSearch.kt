@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastFilter
 import me.rerere.ai.provider.Model
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
@@ -32,10 +31,6 @@ internal fun Model.matchesFilter(filterText: String): Boolean {
     return filterKeywords.all { keyword ->
         modelId.contains(keyword, ignoreCase = true) || displayName.contains(keyword, ignoreCase = true)
     }
-}
-
-internal fun filterModels(models: List<Model>, filterText: String): List<Model> {
-    return models.fastFilter { it.matchesFilter(filterText) }
 }
 
 @Composable

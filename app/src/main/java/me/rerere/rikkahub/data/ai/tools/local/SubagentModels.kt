@@ -14,10 +14,14 @@ internal fun Settings.subagentExtraModels(): List<Model> = subagentModelIds
 
 internal fun Settings.subagentDefaultModel(): Model? = findModelById(subagentModelId) ?: getCurrentChatModel()
 
-internal fun Model.subagentDisplayName(): String {
-    val name = displayName.ifBlank { modelId }
-        .replace('\r', ' ')
-        .replace('\n', ' ')
-        .trim()
-    return name.ifBlank { modelId }
+internal fun Model.subagentDisplayName(): String =
+    displayName.ifBlank { modelId }.lines().joinToString(" ").trim()
+
+internal fun Settings.resolveSubagentModel(modelName: String?): Model? {
+    val defaultModel = subagentDefaultModel()
+    if (modelName == null) return defaultModel
+    if (defaultModel?.subagentDisplayName() == modelName) return defaultModel
+    return subagentExtraModels().firstOrNull { it.subagentDisplayName() == modelName }
 }
+
+internal fun Settings.subagentModelNames(): List<String> = subagentExtraModels().map { it.subagentDisplayName() }

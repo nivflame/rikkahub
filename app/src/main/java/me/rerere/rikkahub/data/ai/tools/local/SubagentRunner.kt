@@ -30,7 +30,7 @@ class SubagentRunner(
         parentTools: List<Tool>,
         subagentType: String,
         prompt: String,
-        model: String?,
+        modelName: String?,
         toolCallId: String,
         conversationId: Uuid,
     ): String {
@@ -42,21 +42,14 @@ class SubagentRunner(
             return "Subagent concurrent limit reached (${settings.subagentConcurrency}). " +
                 "Wait for a running subagent to finish before launching another."
         }
-        val resolvedModel = if (model == null) {
-            settings.subagentDefaultModel()
-                ?: return "Subagent model is not configured. Set it in Settings, Subagent."
-        } else {
-            val extras = settings.subagentExtraModels()
-            val defaultModel = settings.subagentDefaultModel()
-            if (defaultModel != null && defaultModel.subagentDisplayName() == model) {
-                defaultModel
+        val resolvedModel = settings.resolveSubagentModel(modelName)
+            ?: return if (modelName == null) {
+                "Subagent model is not configured. Set it in Settings, Subagent."
             } else {
-                extras.firstOrNull { it.subagentDisplayName() == model }
-                    ?: return "Model '$model' is not available. Available models: " +
-                        extras.joinToString(", ") { it.subagentDisplayName() } +
-                        ". Omit the model parameter to use the default model."
+                "Model '$modelName' is not available. Available models: " +
+                    settings.subagentModelNames().joinToString(", ") +
+                    ". Omit the model parameter to use the default model."
             }
-        }
 
         running.incrementAndGet()
         progressStore.start(toolCallId)

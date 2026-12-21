@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastFilter
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.BuiltInTools
@@ -592,7 +593,7 @@ private fun ModelPicker(
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         ) {
             var filterText by remember { mutableStateOf("") }
-            val filteredModels = remember(models, filterText) { filterModels(models, filterText) }
+            val filteredModels = remember(models, filterText) { models.fastFilter { it.matchesFilter(filterText) } }
             val selectedIds = remember(selectedModels) {
                 selectedModels.mapTo(mutableSetOf()) { it.modelId }
             }
@@ -762,7 +763,8 @@ private fun ModelPicker(
                         onFilterTextChange = { filterText = it },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
-                }            }
+                }
+            }
         }
     }
     BadgedBox(

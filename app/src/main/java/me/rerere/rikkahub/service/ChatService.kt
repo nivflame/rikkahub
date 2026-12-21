@@ -1003,18 +1003,20 @@ class ChatService(
                                     val type = it.jsonObject["subagent_type"]?.jsonPrimitive?.contentOrNull
                                         ?: settings.subagentPrompts.filter { it.enabled }.firstOrNull()?.name ?: "general"
                                     val task = it.jsonObject["prompt"]?.jsonPrimitive?.contentOrNull ?: ""
-                                    val model = (it.jsonObject["model"] as? JsonPrimitive)?.contentOrNull
+                                    val modelName = (it.jsonObject["model"] as? JsonPrimitive)?.contentOrNull
                                         ?.takeIf { it.isNotBlank() }
-                                    val toolCallId = coroutineContext.toolCallId ?: ""
-                                    val result = subagentRunner.runSync(
-                                        parentTools = subagentParentTools,
-                                        subagentType = type,
-                                        prompt = task,
-                                        model = model,
-                                        toolCallId = toolCallId,
-                                        conversationId = conversationId,
+                                    listOf(
+                                        UIMessagePart.Text(
+                                            subagentRunner.runSync(
+                                                parentTools = subagentParentTools,
+                                                subagentType = type,
+                                                prompt = task,
+                                                modelName = modelName,
+                                                toolCallId = coroutineContext.toolCallId ?: "",
+                                                conversationId = conversationId,
+                                            )
+                                        )
                                     )
-                                    listOf(UIMessagePart.Text(result))
                                 }
                             )
                         )

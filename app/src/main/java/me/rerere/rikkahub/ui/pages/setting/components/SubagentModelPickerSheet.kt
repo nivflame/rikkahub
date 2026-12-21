@@ -3,7 +3,6 @@ package me.rerere.rikkahub.ui.pages.setting.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TonalToggleButton
 import androidx.compose.material3.ToggleButtonShapes
@@ -36,25 +33,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
-import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.rikkahub.R
-import me.rerere.rikkahub.ui.components.ai.ModelAbilityTag
-import me.rerere.rikkahub.ui.components.ai.ModelModalityTag
-import me.rerere.rikkahub.ui.components.ai.ModelTypeTag
-import me.rerere.rikkahub.ui.components.ui.AutoAIIcon
+import me.rerere.rikkahub.ui.components.ai.ModelCardContent
 import me.rerere.rikkahub.utils.plus
 import kotlin.uuid.Uuid
 
 @Composable
-fun SubagentModelPickerSheet(
-    entries: List<Pair<ProviderSetting, Model>>,
+internal fun SubagentModelPickerSheet(
+    providers: List<ProviderSetting>,
     selectedIds: Set<Uuid>,
     onToggle: (Uuid) -> Unit,
     onSelectAll: (List<Uuid>) -> Unit,
@@ -69,16 +62,16 @@ fun SubagentModelPickerSheet(
         ),
     ) {
         var filterText by remember { mutableStateOf("") }
-        val filteredEntries = remember(entries, filterText) {
-            entries.fastFilter { it.second.matchesFilter(filterText) }
+        val groups = remember(providers, filterText) {
+            providers.mapNotNull { provider ->
+                val models = provider.models.fastFilter { it.type == ModelType.CHAT && it.matchesFilter(filterText) }
+                if (models.isEmpty()) null else provider to models
+            }
         }
-        val groups = remember(filteredEntries) {
-            filteredEntries
-                .groupBy { it.first.id }
-                .map { (_, pairs) -> pairs.first().first to pairs.map { it.second } }
+        val allIds = remember(providers) {
+            providers.flatMap { it.models }.fastFilter { it.type == ModelType.CHAT }.map { it.id }
         }
-        val allIds = remember(entries) { entries.map { it.second.id } }
-        val allSelected = entries.isNotEmpty() && selectedIds == allIds.toSet()
+        val allSelected = allIds.isNotEmpty() && selectedIds == allIds.toSet()
         val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
         Column(
             modifier = Modifier
@@ -102,7 +95,7 @@ fun SubagentModelPickerSheet(
                 TonalToggleButton(
                     checked = allSelected,
                     onCheckedChange = {
-                        if (allSelected) onDeselectAll() else onSelectAll(entries.map { it.second.id })
+                        if (allSelected) onDeselectAll() else onSelectAll(allIds)
                     },
                     shapes = ToggleButtonShapes(
                         shape = CircleShape,
@@ -128,7 +121,7 @@ fun SubagentModelPickerSheet(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
             ) {
-                if (entries.isEmpty()) {
+                if (allIds.isEmpty()) {
                     Text(
                         text = stringResource(R.string.model_list_no_providers),
                         modifier = Modifier
@@ -173,37 +166,7 @@ fun SubagentModelPickerSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.secondaryContainer,
-                                            shape = MaterialTheme.shapes.small,
-                                        ) {
-                                            AutoAIIcon(
-                                                name = model.modelId,
-                                                modifier = Modifier
-                                                    .padding(4.dp)
-                                                    .size(32.dp)
-                                            )
-                                        }
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Text(
-                                                text = model.displayName.ifBlank { model.modelId },
-                                                style = MaterialTheme.typography.titleSmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            FlowRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                            ) {
-                                                ModelTypeTag(model = model)
-                                                ModelModalityTag(model = model)
-                                                ModelAbilityTag(model = model)
-                                            }
-                                        }
+                                        ModelCardContent(model = model)
                                     }
                                 }
                             }

@@ -352,6 +352,7 @@ class SettingsStore(
             val validModeInjectionIds = settings.modeInjections.map { it.id }.toSet()
             val validLorebookIds = settings.lorebooks.map { it.id }.toSet()
             val validQuickMessageIds = settings.quickMessages.map { it.id }.toSet()
+            val validModelIds = settings.providers.flatMap { it.models }.mapTo(HashSet()) { it.id }
             val asrProviders = settings.asrProviders.distinctBy { it.id }
             settings.copy(
                 providers = settings.providers.distinctBy { it.id }.map { provider ->
@@ -399,10 +400,10 @@ class SettingsStore(
                     ?.takeIf { id -> asrProviders.any { provider -> provider.id == id } }
                     ?: asrProviders.firstOrNull()?.id,
                 favoriteModels = settings.favoriteModels.filter { uuid ->
-                    settings.providers.flatMap { it.models }.any { it.id == uuid }
+                    uuid in validModelIds
                 },
                 subagentModelIds = settings.subagentModelIds.filter { uuid ->
-                    settings.providers.flatMap { it.models }.any { it.id == uuid }
+                    uuid in validModelIds
                 },
                 modeInjections = settings.modeInjections.distinctBy { it.id },
                 lorebooks = settings.lorebooks.distinctBy { it.id },

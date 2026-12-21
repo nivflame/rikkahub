@@ -95,11 +95,6 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 providers = settings.providers,
                 type = ModelType.CHAT,
             )
-            val pickerEntries = remember(settings.providers) {
-                modelListState.filteredProviders
-                    .flatMap { provider -> provider.models.filter { it.type == ModelType.CHAT }.map { provider to it } }
-                    .distinctBy { it.second.id }
-            }
             CardGroup(
                 modifier = Modifier.fillMaxWidth(),
                 title = { Text("Configuration") },
@@ -195,9 +190,12 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 onSelect = { vm.updateSettings(settings.copy(subagentModelId = it.id)) },
             )
             if (showModelPicker) {
+                val selectedIds = remember(settings.subagentModelIds) {
+                    settings.subagentModelIds.toSet()
+                }
                 SubagentModelPickerSheet(
-                    entries = pickerEntries,
-                    selectedIds = settings.subagentModelIds.toSet(),
+                    providers = modelListState.filteredProviders,
+                    selectedIds = selectedIds,
                     onToggle = { id ->
                         vm.updateSettings { s ->
                             s.copy(
