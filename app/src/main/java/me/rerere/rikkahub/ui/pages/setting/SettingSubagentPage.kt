@@ -107,7 +107,7 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                         ) {
                             Text(
                                 text = modelListState.currentModel?.displayName
-                                    ?: stringResource(R.string.model_list_select_model),
+                                    ?: stringResource(R.string.setting_subagent_page_model_fallback),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
