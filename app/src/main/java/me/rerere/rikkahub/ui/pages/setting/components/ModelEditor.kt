@@ -601,19 +601,7 @@ private fun ModelPicker(
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         ) {
             var filterText by remember { mutableStateOf("") }
-            val filteredModels = remember(models, filterText) {
-                val filterKeywords = filterText.split(" ").filter { it.isNotBlank() }
-                models.fastFilter { model ->
-                    if (filterKeywords.isEmpty()) {
-                        true
-                    } else {
-                        filterKeywords.all { keyword ->
-                            model.modelId.contains(keyword, ignoreCase = true) ||
-                                model.displayName.contains(keyword, ignoreCase = true)
-                        }
-                    }
-                }
-            }
+            val filteredModels = remember(models, filterText) { filterModels(models, filterText) }
             val selectedIds = remember(selectedModels) {
                 selectedModels.mapTo(mutableSetOf()) { it.modelId }
             }
@@ -1297,6 +1285,16 @@ private fun BuiltInToolsSettings(
                     colors = toolItemColors,
                 )
             }
+        }
+    }
+}
+
+internal fun filterModels(models: List<Model>, filterText: String): List<Model> {
+    val filterKeywords = filterText.split(" ").filter { it.isNotBlank() }
+    return models.fastFilter { model ->
+        filterKeywords.isEmpty() || filterKeywords.all { keyword ->
+            model.modelId.contains(keyword, ignoreCase = true) ||
+                model.displayName.contains(keyword, ignoreCase = true)
         }
     }
 }

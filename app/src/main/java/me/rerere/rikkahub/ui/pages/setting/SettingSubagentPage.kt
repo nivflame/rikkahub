@@ -45,8 +45,10 @@ import me.rerere.rikkahub.ui.components.ai.rememberModelListState
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.pages.setting.components.SubagentModelPickerSheet
 import me.rerere.rikkahub.ui.theme.CustomColors
 import org.koin.androidx.compose.koinViewModel
+import kotlin.uuid.Uuid
 
 @Composable
 fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
@@ -54,6 +56,8 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val nav = LocalNavController.current
     var editing by remember { mutableStateOf<SubagentPrompt?>(null) }
+    var showModelPicker by remember { mutableStateOf(false) }
+    var pickerSelection by remember { mutableStateOf(emptySet<Uuid>()) }
 
     Scaffold(
         topBar = {
@@ -93,6 +97,13 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 providers = settings.providers,
                 type = ModelType.CHAT,
             )
+            val pickerModels = remember(settings.providers) {
+                settings.providers
+                    .filter { it.enabled }
+                    .flatMap { it.models }
+                    .filter { it.type == ModelType.CHAT }
+                    .distinctBy { it.id }
+            }
             CardGroup(
                 modifier = Modifier.fillMaxWidth(),
                 title = { Text("Configuration") },
@@ -131,6 +142,33 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                     },
                 )
                 item(
+                    onClick = {
+                        pickerSelection = settings.subagentModelIds.toSet()
+                        showModelPicker = true
+                    },
+                    headlineContent = { Text("Additional Models") },
+                    trailingContent = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            val extraCount = settings.subagentModelIds.size
+                            Text(
+                                text = if (extraCount == 0) "None" else "$extraCount",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Icon(
+                                HugeIcons.ArrowRight01,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    },
+                )
+                item(
                     headlineContent = {
                         Column {
                             Row(
@@ -161,6 +199,18 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 state = modelListState,
                 onSelect = { vm.updateSettings(settings.copy(subagentModelId = it.id)) },
             )
+            if (showModelPicker) {
+                SubagentModelPickerSheet(
+                    models = pickerModels,
+                    selectedIds = pickerSelection,
+                    onSelectionChange = { pickerSelection = it },
+                    onConfirm = {
+                        vm.updateSettings(settings.copy(subagentModelIds = pickerSelection.toList()))
+                        showModelPicker = false
+                    },
+                    onDismiss = { showModelPicker = false },
+                )
+            }
             CardGroup(
                 modifier = Modifier.fillMaxWidth(),
                 title = { Text("Profiles") },
