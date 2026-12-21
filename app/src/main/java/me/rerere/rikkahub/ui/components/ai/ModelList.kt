@@ -719,7 +719,7 @@ private fun ModelItem(
 }
 
 @Composable
-fun ModelCardContent(model: Model) {
+fun RowScope.ModelCardContent(model: Model) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = MaterialTheme.shapes.small,
