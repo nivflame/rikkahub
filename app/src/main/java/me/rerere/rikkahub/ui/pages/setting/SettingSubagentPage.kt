@@ -56,8 +56,7 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val nav = LocalNavController.current
     var editing by remember { mutableStateOf<SubagentPrompt?>(null) }
-    var showModelPicker by remember { mutableStateOf(false) }
-    var pickerSelection by remember { mutableStateOf(emptySet<Uuid>()) }
+    var pickerSelection by remember { mutableStateOf<Set<Uuid>?>(null) }
 
     Scaffold(
         topBar = {
@@ -144,7 +143,6 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 item(
                     onClick = {
                         pickerSelection = settings.subagentModelIds.toSet()
-                        showModelPicker = true
                     },
                     headlineContent = { Text("Additional Models") },
                     trailingContent = {
@@ -199,16 +197,16 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 state = modelListState,
                 onSelect = { vm.updateSettings(settings.copy(subagentModelId = it.id)) },
             )
-            if (showModelPicker) {
+            pickerSelection?.let { selection ->
                 SubagentModelPickerSheet(
                     models = pickerModels,
-                    selectedIds = pickerSelection,
+                    selectedIds = selection,
                     onSelectionChange = { pickerSelection = it },
                     onConfirm = {
-                        vm.updateSettings(settings.copy(subagentModelIds = pickerSelection.toList()))
-                        showModelPicker = false
+                        vm.updateSettings(settings.copy(subagentModelIds = selection.toList()))
+                        pickerSelection = null
                     },
-                    onDismiss = { showModelPicker = false },
+                    onDismiss = { pickerSelection = null },
                 )
             }
             CardGroup(

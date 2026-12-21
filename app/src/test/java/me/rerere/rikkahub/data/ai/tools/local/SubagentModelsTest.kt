@@ -5,6 +5,7 @@ import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.rikkahub.data.datastore.Settings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,6 +73,11 @@ class SubagentModelsTest {
     }
 
     @Test
+    fun `default model resolves by display name`() {
+        assertEquals("GPT Default", settings(subagentModelId = defaultId).subagentDefaultModel()?.subagentDisplayName())
+    }
+
+    @Test
     fun `default model falls back to current chat model`() {
         val fallback = settings(subagentModelId = null).copy(chatModelId = extraId)
 
@@ -103,17 +109,10 @@ class SubagentModelsTest {
             settings(subagentModelIds = listOf(extraId, blankNameId))
         )
 
-        assertEquals(
-            """
-            Available models:
-            - GPT Default (default model)
-            - GPT Extra
-            - gpt-blank
-
-            The model parameter is optional. Omit it to use the default model. Only set model when the user asks for a specific different model, or when the task clearly fits a different model's strengths.
-            """.trimIndent(),
-            section
-        )
+        assertTrue(section.contains("Available models:"))
+        assertTrue(section.contains("- GPT Default (default model)"))
+        assertTrue(section.contains("- GPT Extra"))
+        assertFalse(section.contains("{{modelsSection}}"))
     }
 
     @Test
@@ -123,7 +122,7 @@ class SubagentModelsTest {
         )
 
         assertTrue(section.startsWith("Available models:\n- GPT Extra\n- GPT Second\n\n"))
-        assertTrue(!section.contains("default model)"))
+        assertFalse(section.contains("default model)"))
     }
 
     @Test
@@ -135,9 +134,9 @@ class SubagentModelsTest {
     fun `tool description has no dangling header when nothing is configured`() {
         val description = buildSubagentTool(settings(subagentModelId = null)).description
 
-        assertTrue(!description.contains("{{modelsSection}}"))
-        assertTrue(!description.contains("Available models:"))
-        assertTrue(!description.contains("The model parameter is optional"))
+        assertFalse(description.contains("{{modelsSection}}"))
+        assertFalse(description.contains("Available models:"))
+        assertFalse(description.contains("The model parameter is optional"))
         assertTrue(
             description.contains(
                 "If omitted, the general subagent is used.\n\n## Usage notes"

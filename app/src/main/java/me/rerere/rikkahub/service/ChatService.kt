@@ -1004,7 +1004,7 @@ class ChatService(
                                         ?: settings.subagentPrompts.filter { it.enabled }.firstOrNull()?.name ?: "general"
                                     val task = it.jsonObject["prompt"]?.jsonPrimitive?.contentOrNull ?: ""
                                     val model = (it.jsonObject["model"] as? JsonPrimitive)?.contentOrNull
-                                        ?.takeIf { it != "null" && it.isNotBlank() }
+                                        ?.takeIf { it.isNotBlank() }
                                     val toolCallId = coroutineContext.toolCallId ?: ""
                                     val result = subagentRunner.runSync(
                                         parentTools = subagentParentTools,

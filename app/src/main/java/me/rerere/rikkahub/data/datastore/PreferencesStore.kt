@@ -447,11 +447,11 @@ class SettingsStore(
             preferences[SUBAGENT_PROMPTS] = JsonInstant.encodeToString(settings.subagentPrompts)
             preferences[SUBAGENT_CONCURRENCY] = settings.subagentConcurrency
             preferences[SUBAGENT_MODEL] = settings.subagentModelId?.toString() ?: ""
+            preferences[SUBAGENT_MODEL_IDS] = JsonInstant.encodeToString(settings.subagentModelIds)
             preferences[ASK_QUESTION_DESCRIPTION] = settings.askQuestionDescription
             preferences[TOOL_DESCRIPTIONS] = JsonInstant.encodeToString(settings.toolDescriptions)
             preferences[DEFERRED_TOOLS] = JsonInstant.encodeToString(settings.deferredTools)
             preferences[FAVORITE_MODELS] = JsonInstant.encodeToString(settings.favoriteModels)
-            preferences[SUBAGENT_MODEL_IDS] = JsonInstant.encodeToString(settings.subagentModelIds)
             preferences[SELECT_MODEL] = settings.chatModelId.toString()
             settings.titleModelId?.let {
                 preferences[TITLE_MODEL] = it.toString()

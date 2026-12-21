@@ -47,10 +47,15 @@ class SubagentRunner(
                 ?: return "Subagent model is not configured. Set it in Settings, Subagent."
         } else {
             val extras = settings.subagentExtraModels()
-            extras.firstOrNull { it.subagentDisplayName() == model }
-                ?: return "Model '$model' is not available. Available models: " +
-                    extras.joinToString(", ") { it.subagentDisplayName() } +
-                    ". Omit the model parameter to use the default model."
+            val defaultModel = settings.subagentDefaultModel()
+            if (defaultModel != null && defaultModel.subagentDisplayName() == model) {
+                defaultModel
+            } else {
+                extras.firstOrNull { it.subagentDisplayName() == model }
+                    ?: return "Model '$model' is not available. Available models: " +
+                        extras.joinToString(", ") { it.subagentDisplayName() } +
+                        ". Omit the model parameter to use the default model."
+            }
         }
 
         running.incrementAndGet()

@@ -3,9 +3,7 @@ package me.rerere.rikkahub.ui.pages.setting.components
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Package01
 import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Tick01
-import me.rerere.hugeicons.stroke.Search01
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -16,14 +14,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,8 +51,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TonalToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -76,16 +70,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastFilter
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.BuiltInTools
@@ -766,56 +757,10 @@ private fun ModelPicker(
                             }
                         }
                     }
-                    val isImeVisible = WindowInsets.isImeVisible
-                    val searchWidthFraction by animateFloatAsState(
-                        targetValue = if (isImeVisible) 1f else 0.6f,
-                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                        label = "searchWidth",
-                    )
-                    TextField(
-                        value = filterText,
-                        onValueChange = {
-                            filterText = it
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 16.dp)
-                            .shadow(6.dp, CircleShape)
-                            .fillMaxWidth(searchWidthFraction),
-                        shape = CircleShape,
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                        ),
-                        leadingIcon = {
-                            Icon(HugeIcons.Search01, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        },
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.setting_provider_page_filter_placeholder),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        trailingIcon = if (filterText.isNotEmpty()) {
-                            {
-                                Surface(
-                                    onClick = { filterText = "" },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                ) {
-                                    Icon(
-                                        HugeIcons.Cancel01,
-                                        null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(6.dp),
-                                    )
-                                }
-                            }
-                        } else null,
-                        singleLine = true,
+                    FloatingModelSearchPill(
+                        filterText = filterText,
+                        onFilterTextChange = { filterText = it },
+                        modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }            }
         }
@@ -1285,16 +1230,6 @@ private fun BuiltInToolsSettings(
                     colors = toolItemColors,
                 )
             }
-        }
-    }
-}
-
-internal fun filterModels(models: List<Model>, filterText: String): List<Model> {
-    val filterKeywords = filterText.split(" ").filter { it.isNotBlank() }
-    return models.fastFilter { model ->
-        filterKeywords.isEmpty() || filterKeywords.all { keyword ->
-            model.modelId.contains(keyword, ignoreCase = true) ||
-                model.displayName.contains(keyword, ignoreCase = true)
         }
     }
 }
