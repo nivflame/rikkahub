@@ -26,14 +26,16 @@ import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Search01
 import me.rerere.rikkahub.R
 
-internal fun filterModels(models: List<Model>, filterText: String): List<Model> {
+internal fun Model.matchesFilter(filterText: String): Boolean {
     val filterKeywords = filterText.split(" ").filter { it.isNotBlank() }
-    return models.fastFilter { model ->
-        filterKeywords.isEmpty() || filterKeywords.all { keyword ->
-            model.modelId.contains(keyword, ignoreCase = true) ||
-                model.displayName.contains(keyword, ignoreCase = true)
-        }
+    if (filterKeywords.isEmpty()) return true
+    return filterKeywords.all { keyword ->
+        modelId.contains(keyword, ignoreCase = true) || displayName.contains(keyword, ignoreCase = true)
     }
+}
+
+internal fun filterModels(models: List<Model>, filterText: String): List<Model> {
+    return models.fastFilter { it.matchesFilter(filterText) }
 }
 
 @Composable

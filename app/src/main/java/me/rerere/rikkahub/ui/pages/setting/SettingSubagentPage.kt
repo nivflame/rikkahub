@@ -48,7 +48,6 @@ import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.pages.setting.components.SubagentModelPickerSheet
 import me.rerere.rikkahub.ui.theme.CustomColors
 import org.koin.androidx.compose.koinViewModel
-import kotlin.uuid.Uuid
 
 @Composable
 fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
@@ -56,7 +55,7 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val nav = LocalNavController.current
     var editing by remember { mutableStateOf<SubagentPrompt?>(null) }
-    var pickerSelection by remember { mutableStateOf<Set<Uuid>?>(null) }
+    var showModelPicker by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -96,12 +95,10 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 providers = settings.providers,
                 type = ModelType.CHAT,
             )
-            val pickerModels = remember(settings.providers) {
-                settings.providers
-                    .filter { it.enabled }
-                    .flatMap { it.models }
-                    .filter { it.type == ModelType.CHAT }
-                    .distinctBy { it.id }
+            val pickerEntries = remember(settings.providers) {
+                modelListState.filteredProviders
+                    .flatMap { provider -> provider.models.filter { it.type == ModelType.CHAT }.map { provider to it } }
+                    .distinctBy { it.second.id }
             }
             CardGroup(
                 modifier = Modifier.fillMaxWidth(),
@@ -142,7 +139,7 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 )
                 item(
                     onClick = {
-                        pickerSelection = settings.subagentModelIds.toSet()
+                        showModelPicker = true
                     },
                     headlineContent = { Text("Additional Models") },
                     trailingContent = {
@@ -197,16 +194,25 @@ fun SettingSubagentPage(vm: SettingVM = koinViewModel()) {
                 state = modelListState,
                 onSelect = { vm.updateSettings(settings.copy(subagentModelId = it.id)) },
             )
-            pickerSelection?.let { selection ->
+            if (showModelPicker) {
                 SubagentModelPickerSheet(
-                    models = pickerModels,
-                    selectedIds = selection,
-                    onSelectionChange = { pickerSelection = it },
-                    onConfirm = {
-                        vm.updateSettings(settings.copy(subagentModelIds = selection.toList()))
-                        pickerSelection = null
+                    entries = pickerEntries,
+                    selectedIds = settings.subagentModelIds.toSet(),
+                    onToggle = { id ->
+                        vm.updateSettings { s ->
+                            s.copy(
+                                subagentModelIds = if (id in s.subagentModelIds) s.subagentModelIds - id
+                                else s.subagentModelIds + id
+                            )
+                        }
                     },
-                    onDismiss = { pickerSelection = null },
+                    onSelectAll = { ids ->
+                        vm.updateSettings { s -> s.copy(subagentModelIds = ids) }
+                    },
+                    onDeselectAll = {
+                        vm.updateSettings { s -> s.copy(subagentModelIds = emptyList()) }
+                    },
+                    onDismiss = { showModelPicker = false },
                 )
             }
             CardGroup(

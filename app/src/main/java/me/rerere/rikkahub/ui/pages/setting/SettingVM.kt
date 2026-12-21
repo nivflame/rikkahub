@@ -27,6 +27,12 @@ class SettingVM(
         }
     }
 
+    fun updateSettings(transform: (Settings) -> Settings) {
+        viewModelScope.launch {
+            settingsStore.update(transform)
+        }
+    }
+
     fun deleteProvider(provider: ProviderSetting) {
         val newSettings = settings.value.copy(
             providers = settings.value.providers - provider
