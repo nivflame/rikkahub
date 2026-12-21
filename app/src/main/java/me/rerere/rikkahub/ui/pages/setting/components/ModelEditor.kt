@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -616,10 +617,11 @@ private fun ModelPicker(
             val selectedIds = remember(selectedModels) {
                 selectedModels.mapTo(mutableSetOf()) { it.modelId }
             }
+            val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(0.9f)
+                    .heightIn(max = maxSheetHeight)
                     .padding(8.dp)
                     .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -687,14 +689,14 @@ private fun ModelPicker(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .weight(1f, fill = false)
                 ) {
                     val segmentedColors = ListItemDefaults.segmentedColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                     LazyColumn(
                         modifier = Modifier
-                            .fillMaxSize(),
+                            .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         contentPadding = PaddingValues(8.dp) + PaddingValues(bottom = 96.dp),
                     ) {
