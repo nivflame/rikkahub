@@ -114,6 +114,7 @@ class SettingsStore(
         val SUBAGENT_PROMPTS = stringPreferencesKey("subagent_prompts")
         val SUBAGENT_CONCURRENCY = intPreferencesKey("subagent_concurrency")
         val SUBAGENT_MODEL = stringPreferencesKey("subagent_model")
+        val SUBAGENT_MODEL_IDS = stringPreferencesKey("subagent_model_ids")
         val ASK_QUESTION_DESCRIPTION = stringPreferencesKey("ask_question_description")
         val TOOL_DESCRIPTIONS = stringPreferencesKey("tool_descriptions")
         val DEFERRED_TOOLS = stringPreferencesKey("deferred_tools")
@@ -227,6 +228,9 @@ class SettingsStore(
                 } ?: DEFAULT_SUBAGENT_PROMPTS,
                 subagentConcurrency = preferences[SUBAGENT_CONCURRENCY] ?: 3,
                 subagentModelId = preferences[SUBAGENT_MODEL]?.takeIf { it.isNotBlank() }?.let { Uuid.parse(it) },
+                subagentModelIds = preferences[SUBAGENT_MODEL_IDS]
+                    ?.let { JsonInstant.decodeFromString<List<Uuid>>(it) }
+                    ?: emptyList(),
                 askQuestionDescription = preferences[ASK_QUESTION_DESCRIPTION]?.takeIf { it.isNotBlank() }
                     ?: DEFAULT_ASK_QUESTION_DESCRIPTION,
                 toolDescriptions = preferences[TOOL_DESCRIPTIONS]?.let {
@@ -348,6 +352,7 @@ class SettingsStore(
             val validModeInjectionIds = settings.modeInjections.map { it.id }.toSet()
             val validLorebookIds = settings.lorebooks.map { it.id }.toSet()
             val validQuickMessageIds = settings.quickMessages.map { it.id }.toSet()
+            val validModelIds = settings.providers.flatMap { it.models }.mapTo(HashSet()) { it.id }
             val asrProviders = settings.asrProviders.distinctBy { it.id }
             settings.copy(
                 providers = settings.providers.distinctBy { it.id }.map { provider ->
@@ -395,7 +400,10 @@ class SettingsStore(
                     ?.takeIf { id -> asrProviders.any { provider -> provider.id == id } }
                     ?: asrProviders.firstOrNull()?.id,
                 favoriteModels = settings.favoriteModels.filter { uuid ->
-                    settings.providers.flatMap { it.models }.any { it.id == uuid }
+                    uuid in validModelIds
+                },
+                subagentModelIds = settings.subagentModelIds.filter { uuid ->
+                    uuid in validModelIds
                 },
                 modeInjections = settings.modeInjections.distinctBy { it.id },
                 lorebooks = settings.lorebooks.distinctBy { it.id },
@@ -440,6 +448,7 @@ class SettingsStore(
             preferences[SUBAGENT_PROMPTS] = JsonInstant.encodeToString(settings.subagentPrompts)
             preferences[SUBAGENT_CONCURRENCY] = settings.subagentConcurrency
             preferences[SUBAGENT_MODEL] = settings.subagentModelId?.toString() ?: ""
+            preferences[SUBAGENT_MODEL_IDS] = JsonInstant.encodeToString(settings.subagentModelIds)
             preferences[ASK_QUESTION_DESCRIPTION] = settings.askQuestionDescription
             preferences[TOOL_DESCRIPTIONS] = JsonInstant.encodeToString(settings.toolDescriptions)
             preferences[DEFERRED_TOOLS] = JsonInstant.encodeToString(settings.deferredTools)
@@ -615,6 +624,7 @@ data class Settings(
     val subagentPrompts: List<SubagentPrompt> = emptyList(),
     val subagentConcurrency: Int = 3,
     val subagentModelId: Uuid? = null,
+    val subagentModelIds: List<Uuid> = emptyList(),
     val askQuestionDescription: String = DEFAULT_ASK_QUESTION_DESCRIPTION,
     val toolDescriptions: Map<String, String> = emptyMap(),
     val deferredTools: Set<String> = ALL_BROWSER_TOOL_NAMES.toSet(),

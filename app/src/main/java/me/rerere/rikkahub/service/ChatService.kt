@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -1002,7 +1003,20 @@ class ChatService(
                                     val type = it.jsonObject["subagent_type"]?.jsonPrimitive?.contentOrNull
                                         ?: settings.subagentPrompts.filter { it.enabled }.firstOrNull()?.name ?: "general"
                                     val task = it.jsonObject["prompt"]?.jsonPrimitive?.contentOrNull ?: ""
-                                    listOf(UIMessagePart.Text(subagentRunner.runSync(subagentParentTools, type, task, toolCallId = coroutineContext.toolCallId ?: "", conversationId = conversationId)))
+                                    val modelName = (it.jsonObject["model"] as? JsonPrimitive)?.contentOrNull
+                                        ?.takeIf { it.isNotBlank() }
+                                    listOf(
+                                        UIMessagePart.Text(
+                                            subagentRunner.runSync(
+                                                parentTools = subagentParentTools,
+                                                subagentType = type,
+                                                prompt = task,
+                                                modelName = modelName,
+                                                toolCallId = coroutineContext.toolCallId ?: "",
+                                                conversationId = conversationId,
+                                            )
+                                        )
+                                    )
                                 }
                             )
                         )

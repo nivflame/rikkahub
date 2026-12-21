@@ -6,6 +6,18 @@ import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.rikkahub.data.datastore.Settings
 
+internal fun buildSubagentModelsSection(settings: Settings): String {
+    val lines = buildList {
+        settings.subagentDefaultModel()?.let { add("- ${it.subagentDisplayName()} (default model)") }
+        settings.subagentExtraModels().forEach { add("- ${it.subagentDisplayName()}") }
+    }
+    if (lines.isEmpty()) return ""
+    return "\nAvailable models:\n${lines.joinToString("\n")}\n\n" +
+        "The model parameter is optional. Omit it to use the default model. " +
+        "Only set model when the user asks for a specific different model, " +
+        "or when the task clearly fits a different model's strengths.\n"
+}
+
 internal fun buildSubagentTool(settings: Settings): Tool = Tool(
     name = "Subagent",
     description = """
@@ -15,7 +27,7 @@ internal fun buildSubagentTool(settings: Settings): Tool = Tool(
         {{subagents}}
 
         When using the Subagent, specify a subagent_type parameter to select which subagent type to use. If omitted, the general subagent is used.
-
+        {{modelsSection}}
         ## Usage notes
         - When you launch multiple subagents for independent work, send them in a single message with multiple tool uses so they run concurrently (up to {{concurrency}} at a time)
         - Trust but verify: an subagent's summary describes what it intended to do, not necessarily what it did. When an subagent writes or edits code, check the actual changes before reporting the work as done.
@@ -31,7 +43,8 @@ internal fun buildSubagentTool(settings: Settings): Tool = Tool(
         - Never delegate understanding. Don't write "based on your findings, fix the bug" or "based on the research, implement it." Those phrases push synthesis onto the subagent instead of doing it yourself. Write prompts that prove you understood: include file paths, line numbers, what specifically to change.
     """.trimIndent()
         .replace("{{subagents}}", settings.subagentPrompts.filter { it.enabled }.joinToString("\n") { "- ${it.name}: ${it.description}" })
-        .replace("{{concurrency}}", settings.subagentConcurrency.toString()),
+        .replace("{{concurrency}}", settings.subagentConcurrency.toString())
+        .replace("{{modelsSection}}", buildSubagentModelsSection(settings)),
     parameters = {
         InputSchema.Obj(
             properties = buildJsonObject {
@@ -45,6 +58,10 @@ internal fun buildSubagentTool(settings: Settings): Tool = Tool(
                 })
                 put("subagent_type", buildJsonObject {
                     put("description", "The type of specialized subagent to use for this task")
+                    put("type", "string")
+                })
+                put("model", buildJsonObject {
+                    put("description", "The model to use for this subagent. Optional; omit to use the default model")
                     put("type", "string")
                 })
             },
