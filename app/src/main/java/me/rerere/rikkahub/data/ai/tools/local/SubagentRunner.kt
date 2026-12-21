@@ -14,8 +14,6 @@ import me.rerere.rikkahub.data.ai.transformers.InputMessageTransformer
 import me.rerere.rikkahub.data.ai.transformers.PromptInjectionTransformer
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
-import me.rerere.rikkahub.data.datastore.findModelById
-import me.rerere.rikkahub.data.datastore.getCurrentChatModel
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.utils.JsonInstant
 import java.util.concurrent.atomic.AtomicInteger
@@ -32,6 +30,7 @@ class SubagentRunner(
         parentTools: List<Tool>,
         subagentType: String,
         prompt: String,
+        model: String?,
         toolCallId: String,
         conversationId: Uuid,
     ): String {
@@ -43,14 +42,21 @@ class SubagentRunner(
             return "Subagent concurrent limit reached (${settings.subagentConcurrency}). " +
                 "Wait for a running subagent to finish before launching another."
         }
-        val model = settings.findModelById(settings.subagentModelId)
-            ?: settings.getCurrentChatModel()
-            ?: return "Subagent model is not configured. Set it in Settings, Subagent."
+        val resolvedModel = if (model == null) {
+            settings.subagentDefaultModel()
+                ?: return "Subagent model is not configured. Set it in Settings, Subagent."
+        } else {
+            val extras = settings.subagentExtraModels()
+            extras.firstOrNull { it.subagentDisplayName() == model }
+                ?: return "Model '$model' is not available. Available models: " +
+                    extras.joinToString(", ") { it.subagentDisplayName() } +
+                    ". Omit the model parameter to use the default model."
+        }
 
         running.incrementAndGet()
         progressStore.start(toolCallId)
         try {
-            return runSubagent(def, prompt, model, parentTools, settings, toolCallId)
+            return runSubagent(def, prompt, resolvedModel, parentTools, settings, toolCallId)
         } catch (e: Exception) {
             return "error: ${e.message}"
         } finally {
