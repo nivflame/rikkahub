@@ -166,7 +166,7 @@ internal fun SubagentModelPickerSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        ModelCardContent(model = model)
+                                        ModelCardContent(model = model, selected = selected)
                                     }
                                 }
                             }

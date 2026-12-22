@@ -1,5 +1,11 @@
 package me.rerere.rikkahub.ui.components.ai
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -75,6 +81,7 @@ import me.rerere.hugeicons.stroke.Favourite
 import me.rerere.hugeicons.stroke.Image03
 import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Text
+import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.Tools
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
@@ -719,17 +726,44 @@ private fun ModelItem(
 }
 
 @Composable
-fun RowScope.ModelCardContent(model: Model) {
+fun RowScope.ModelCardContent(model: Model, selected: Boolean = false) {
+    val tileRadius by animateDpAsState(
+        targetValue = if (selected) 24.dp else 8.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "modelTileRadius",
+    )
+    val tileColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "modelTileColor",
+    )
     Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.small,
+        color = tileColor,
+        shape = RoundedCornerShape(tileRadius),
     ) {
-        AutoAIIcon(
-            name = model.modelId,
-            modifier = Modifier
-                .padding(4.dp)
-                .size(32.dp)
-        )
+        AnimatedContent(
+            targetState = selected,
+            transitionSpec = { fadeIn().togetherWith(fadeOut()) },
+            label = "modelTileContent",
+        ) { isSelected ->
+            if (isSelected) {
+                Icon(
+                    imageVector = HugeIcons.Tick01,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(32.dp),
+                )
+            } else {
+                AutoAIIcon(
+                    name = model.modelId,
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(32.dp)
+                )
+            }
+        }
     }
     Column(
         modifier = Modifier.weight(1f),
