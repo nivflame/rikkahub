@@ -114,11 +114,13 @@ class SubagentModelsTest {
     }
 
     @Test
-    fun `models section is fully dedented`() {
+    fun `models section is fully dedented and wrapped in blank lines`() {
         val section = buildSubagentModelsSection(settings(subagentModelIds = listOf(extraId)))
 
-        assertFalse(section.contains("\n- "))
-        assertTrue(section.startsWith("Available models:\n- GPT Default (default model)\n- GPT Extra\n\n"))
+        assertTrue(section.startsWith("\nAvailable models:\n- GPT Default (default model)\n- GPT Extra\n\n"))
+        assertTrue(section.endsWith("\n"))
+        assertFalse(section.contains("\n - "))
+        assertFalse(section.contains("\n- - "))
     }
 
     @Test
@@ -152,7 +154,7 @@ class SubagentModelsTest {
             settings(subagentModelId = null, subagentModelIds = listOf(extraId, secondExtraId))
         )
 
-        assertTrue(section.startsWith("Available models:\n- GPT Extra\n- GPT Second\n\n"))
+        assertTrue(section.startsWith("\nAvailable models:\n- GPT Extra\n- GPT Second\n\n"))
         assertFalse(section.contains("default model)"))
     }
 
@@ -173,6 +175,7 @@ class SubagentModelsTest {
                 "If omitted, the general subagent is used.\n\n## Usage notes"
             )
         )
+        assertFalse(description.contains("\n\n\n"))
     }
 
     @Test
@@ -183,5 +186,6 @@ class SubagentModelsTest {
             "Available models:\n- GPT Default (default model)\n- GPT Extra\n\n" +
             "The model parameter is optional."
         assertTrue(description.contains(expected))
+        assertTrue(description.contains("different model's strengths.\n\n## Usage notes"))
     }
 }

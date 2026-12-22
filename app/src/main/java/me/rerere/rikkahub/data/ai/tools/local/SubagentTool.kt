@@ -12,10 +12,10 @@ internal fun buildSubagentModelsSection(settings: Settings): String {
         settings.subagentExtraModels().forEach { add("- ${it.subagentDisplayName()}") }
     }
     if (lines.isEmpty()) return ""
-    return "Available models:\n${lines.joinToString("\n")}\n\n" +
+    return "\nAvailable models:\n${lines.joinToString("\n")}\n\n" +
         "The model parameter is optional. Omit it to use the default model. " +
         "Only set model when the user asks for a specific different model, " +
-        "or when the task clearly fits a different model's strengths."
+        "or when the task clearly fits a different model's strengths.\n"
 }
 
 internal fun buildSubagentTool(settings: Settings): Tool = Tool(
