@@ -753,7 +753,7 @@ fun RowScope.ModelCardContent(model: Model, selected: Boolean = false) {
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .padding(4.dp)
-                        .size(32.dp),
+                        .size(24.dp),
                 )
             } else {
                 AutoAIIcon(
