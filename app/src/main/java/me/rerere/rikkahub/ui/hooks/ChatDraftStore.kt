@@ -2,11 +2,11 @@ package me.rerere.rikkahub.ui.hooks
 
 import android.content.Context
 import androidx.core.content.edit
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.utils.JsonInstant
 import kotlin.uuid.Uuid
 
@@ -39,7 +39,7 @@ internal fun Map<String, ChatDraft>.withDraft(
     return if (text.isBlank() && draft.attachments.isEmpty()) this - key else this + (key to draft)
 }
 
-class ChatDraftStore(context: Context, private val persistScope: CoroutineScope) {
+class ChatDraftStore(context: Context, private val persistScope: AppScope) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private var drafts: Map<String, ChatDraft> = ChatDraftCodec.decode(prefs.getString(PREF_KEY, null))
