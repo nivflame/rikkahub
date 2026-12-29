@@ -79,8 +79,11 @@ import me.rerere.rikkahub.data.ai.tools.local.LocalToolOption
 import me.rerere.rikkahub.data.ai.tools.local.SubagentProgressStore
 import me.rerere.rikkahub.data.ai.tools.local.SubagentRunner
 import me.rerere.rikkahub.data.ai.tools.local.buildCodemodeTool
+import me.rerere.rikkahub.data.ai.tools.local.buildSubagentDescription
 import me.rerere.rikkahub.data.ai.tools.local.buildSubagentTool
 import me.rerere.rikkahub.data.ai.tools.local.subagentDepth
+import me.rerere.rikkahub.data.ai.tools.local.subagentToggleableToolNames
+import me.rerere.rikkahub.data.ai.tools.local.subagentToolNamesByProfile
 import me.rerere.rikkahub.data.ai.tools.local.toolCallId
 import me.rerere.rikkahub.data.ai.tools.createSearchTools
 import me.rerere.rikkahub.data.ai.tools.createSkillTools
@@ -974,9 +977,9 @@ class ChatService(
                             )
                         } else emptyList()
                         val subagentParentToolsHolder = mutableListOf<List<Tool>>()
-                        val baseSubagentTool = buildSubagentTool(settings)
-                        val subagentTool = baseSubagentTool.copy(
-                            description = settings.toolDescriptions["Subagent"] ?: baseSubagentTool.description,
+                        val baseDescription = settings.toolDescriptions["Subagent"]
+                            ?: buildSubagentDescription(settings)
+                        val subagentTool = buildSubagentTool(baseDescription).copy(
                             execute = {
                                 val type = it.jsonObject["subagent_type"]?.jsonPrimitive?.contentOrNull
                                     ?: settings.subagentPrompts.filter { it.enabled }.firstOrNull()?.name ?: "general"
@@ -1022,8 +1025,16 @@ class ChatService(
                                 },
                             )
                         }
+                        val toolNamesByProfile = settings.subagentToolNamesByProfile(
+                            subagentParentTools,
+                            settings.subagentToggleableToolNames(),
+                        )
+                        val describedSubagentTool = subagentTool.copy(
+                            description = settings.toolDescriptions["Subagent"]
+                                ?: buildSubagentDescription(settings, toolNamesByProfile)
+                        )
                         subagentParentToolsHolder += subagentParentTools
-                        add(subagentTool)
+                        add(describedSubagentTool)
                     }
                     }
                     if (LocalToolOption.Codemode in assistant.localTools) {

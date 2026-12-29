@@ -165,7 +165,7 @@ class SubagentModelsTest {
 
     @Test
     fun `tool description has no dangling header when nothing is configured`() {
-        val description = buildSubagentTool(settings(subagentModelId = null)).description
+        val description = buildSubagentDescription(settings(subagentModelId = null))
 
         assertFalse(description.contains("{{modelsSection}}"))
         assertFalse(description.contains("Available models:"))
@@ -180,12 +180,64 @@ class SubagentModelsTest {
 
     @Test
     fun `tool description includes the models section when configured`() {
-        val description = buildSubagentTool(settings(subagentModelIds = listOf(extraId))).description
+        val description = buildSubagentDescription(settings(subagentModelIds = listOf(extraId)))
 
         val expected = "If omitted, the general subagent is used.\n\n" +
             "Available models:\n- GPT Default (default model)\n- GPT Extra\n\n" +
             "The model parameter is optional."
         assertTrue(description.contains(expected))
         assertTrue(description.contains("different model's strengths.\n\n## Usage notes"))
+    }
+
+    @Test
+    fun `tool description appends the tool list to an enabled profile line`() {
+        val prompts = listOf(
+            SubagentPrompt(
+                id = Uuid.random(),
+                name = "scout",
+                description = "looks around",
+                enabledTools = listOf("Bash", "Read"),
+            ),
+        )
+        val description = buildSubagentDescription(
+            settings(subagentModelId = null).copy(subagentPrompts = prompts),
+            mapOf("scout" to listOf("Bash", "Read")),
+        )
+
+        val line = description.lines().single { it.startsWith("- scout:") }
+
+        assertEquals("- scout: looks around (Tools: Bash, Read)", line)
+        assertFalse(description.contains("\n- scout: looks around\n"))
+    }
+
+    @Test
+    fun `tool description omits a disabled profile`() {
+        val prompts = listOf(
+            SubagentPrompt(id = Uuid.random(), name = "scout", description = "looks around", enabled = false),
+            SubagentPrompt(
+                id = Uuid.random(),
+                name = "general",
+                description = "does things",
+                enabledTools = listOf("Read"),
+            ),
+        )
+        val description = buildSubagentDescription(
+            settings(subagentModelId = null).copy(subagentPrompts = prompts),
+            mapOf("scout" to listOf("Read")),
+        )
+
+        assertFalse(description.contains("scout"))
+        assertTrue(description.contains("- general: does things"))
+        assertFalse(description.contains("(Tools: )"))
+    }
+
+    @Test
+    fun `built tool carries the description and the subagent schema`() {
+        val description = buildSubagentDescription(settings(subagentModelId = null))
+        val tool = buildSubagentTool(description)
+
+        assertEquals("Subagent", tool.name)
+        assertEquals(description, tool.description)
+        assertTrue(tool.description.contains("Available subagent types and the tools they have access to:"))
     }
 }

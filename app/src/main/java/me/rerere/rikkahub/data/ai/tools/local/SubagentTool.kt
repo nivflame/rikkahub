@@ -6,6 +6,8 @@ import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.rikkahub.data.datastore.Settings
 
+private val WHITESPACE = Regex("\\s+")
+
 internal fun buildSubagentModelsSection(settings: Settings): String {
     val lines = buildList {
         settings.subagentDefaultModel()?.let { add("- ${it.subagentDisplayName()} (default model)") }
@@ -18,9 +20,20 @@ internal fun buildSubagentModelsSection(settings: Settings): String {
         "or when the task clearly fits a different model's strengths.\n"
 }
 
-internal fun buildSubagentTool(settings: Settings): Tool = Tool(
-    name = "Subagent",
-    description = """
+internal fun buildSubagentProfileLine(
+    prompt: SubagentPrompt,
+    toolNames: List<String>,
+): String {
+    val name = prompt.name.replace(WHITESPACE, " ").trim()
+    val description = prompt.description.replace(WHITESPACE, " ").trim()
+    val tools = if (toolNames.isEmpty()) "" else " (Tools: ${toolNames.joinToString(", ")})"
+    return "- $name: $description$tools"
+}
+
+internal fun buildSubagentDescription(
+    settings: Settings,
+    toolNamesByProfile: Map<String, List<String>> = emptyMap(),
+): String = """
         Launch a new subagent to handle complex, multi-step tasks. Each subagent type has specific capabilities and tools available to it
 
         Available subagent types and the tools they have access to:
@@ -44,9 +57,15 @@ internal fun buildSubagentTool(settings: Settings): Tool = Tool(
         - Terse command-style prompts produce shallow, generic work.
         - Never delegate understanding. Don't write "based on your findings, fix the bug" or "based on the research, implement it." Those phrases push synthesis onto the subagent instead of doing it yourself. Write prompts that prove you understood: include file paths, line numbers, what specifically to change.
     """.trimIndent()
-        .replace("{{subagents}}", settings.subagentPrompts.filter { it.enabled }.joinToString("\n") { "- ${it.name}: ${it.description}" })
+        .replace("{{subagents}}", settings.subagentPrompts.filter { it.enabled }.joinToString("\n") { prompt ->
+            buildSubagentProfileLine(prompt, toolNamesByProfile[prompt.name].orEmpty())
+        })
         .replace("{{concurrency}}", settings.subagentConcurrency.toString())
-        .replace("{{modelsSection}}", buildSubagentModelsSection(settings)),
+        .replace("{{modelsSection}}", buildSubagentModelsSection(settings))
+
+internal fun buildSubagentTool(description: String): Tool = Tool(
+    name = "Subagent",
+    description = description,
     parameters = {
         InputSchema.Obj(
             properties = buildJsonObject {

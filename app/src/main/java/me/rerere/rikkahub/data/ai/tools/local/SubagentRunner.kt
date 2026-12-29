@@ -28,13 +28,31 @@ internal const val SUBAGENT_MAX_DEPTH = 1
 internal fun subagentDepthRejection(depth: Int): String? =
     if (depth >= SUBAGENT_MAX_DEPTH) "This subagent cannot start more subagents. Do the work directly." else null
 
+internal fun Settings.subagentToggleableToolNames(): Set<String> =
+    (SUBAGENT_LOCAL_TOOL_NAMES + ALL_BROWSER_TOOL_NAMES + mcpServers.flatMap { server ->
+        server.commonOptions.tools.map { "mcp__${server.commonOptions.name}__${it.name}" }
+    }).toSet()
+
+internal fun subagentToolEnabled(def: SubagentPrompt, toolName: String, toggleableNames: Set<String>): Boolean =
+    !isSubagentToolLocked(def, toolName) &&
+        (toolName in def.enabledTools || toolName !in toggleableNames)
+
 internal fun filterSubagentTools(
     parentTools: List<Tool>,
     def: SubagentPrompt,
     toggleableNames: Set<String>,
-): List<Tool> = parentTools.filter { tool ->
-    if (isSubagentToolLocked(def, tool.name)) false
-    else tool.name in def.enabledTools || tool.name !in toggleableNames
+): List<Tool> = parentTools.filter { subagentToolEnabled(def, it.name, toggleableNames) }
+
+internal fun Settings.subagentToolNamesByProfile(
+    parentTools: List<Tool>,
+    toggleableNames: Set<String>,
+): Map<String, List<String>> = subagentPrompts.filter { it.enabled }.associate { prompt ->
+    val storedOrder = prompt.enabledTools
+        .withIndex()
+        .associate { (index, name) -> name to index }
+    prompt.name to filterSubagentTools(parentTools, prompt, toggleableNames)
+        .sortedBy { storedOrder[it.name] ?: Int.MAX_VALUE }
+        .map { it.name }
 }
 
 class SubagentRunner(
@@ -94,11 +112,7 @@ class SubagentRunner(
         depth: Int,
         toolCallId: String,
     ): String {
-        val toggleableNames = SUBAGENT_LOCAL_TOOL_NAMES.toSet() + ALL_BROWSER_TOOL_NAMES.toSet() +
-            settings.mcpServers.flatMap { server ->
-                server.commonOptions.tools
-                    .map { "mcp__${server.commonOptions.name}__${it.name}" }
-            }.toSet()
+        val toggleableNames = settings.subagentToggleableToolNames()
         val subTools = filterSubagentTools(parentTools, def, toggleableNames)
         val subAssistant = Assistant(
             name = def.name,
