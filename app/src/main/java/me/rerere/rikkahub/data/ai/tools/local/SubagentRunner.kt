@@ -19,6 +19,8 @@ import me.rerere.rikkahub.utils.JsonInstant
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
 
+private const val SUBAGENT_MAX_STEPS = 128
+
 class SubagentRunner(
     private val generationHandler: GenerationHandler,
     private val settingsStore: SettingsStore,
@@ -104,7 +106,7 @@ class SubagentRunner(
             inputTransformers = inputTransformers,
             assistant = subAssistant,
             tools = subTools,
-            maxSteps = 25,
+            maxSteps = SUBAGENT_MAX_STEPS,
         ).collect { chunk ->
             if (chunk is GenerationChunk.Messages) {
                 lastMessages = chunk.messages
