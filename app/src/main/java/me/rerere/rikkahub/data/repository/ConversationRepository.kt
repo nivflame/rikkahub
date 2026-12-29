@@ -24,6 +24,7 @@ import me.rerere.rikkahub.data.db.entity.MessageNodeEntity
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.MessageNode
+import me.rerere.rikkahub.ui.hooks.ChatDraftStore
 import me.rerere.rikkahub.utils.JsonInstant
 import java.time.Instant
 import kotlin.uuid.Uuid
@@ -35,6 +36,7 @@ class ConversationRepository(
     private val database: AppDatabase,
     private val filesManager: FilesManager,
     private val messageFtsManager: MessageFtsManager,
+    private val draftStore: ChatDraftStore,
 ) {
     companion object {
         private const val PAGE_SIZE = 20
@@ -264,6 +266,7 @@ class ConversationRepository(
         } else {
             conversation
         }
+        draftStore.clearConversation(conversation.id)
         messageFtsManager.deleteConversation(conversation.id.toString())
         database.withTransaction {
             // message_node 会通过 CASCADE 自动删除
@@ -284,6 +287,7 @@ class ConversationRepository(
             }
         }
         val ids = fullConversations.map { it.id.toString() }
+        fullConversations.forEach { draftStore.clearConversation(it.id) }
         database.withTransaction {
             ids.chunked(500).forEach { chunk ->
                 messageFtsManager.deleteConversations(chunk)
@@ -338,6 +342,7 @@ class ConversationRepository(
             }
         }
         val ids = fullConversations.map { it.id.toString() }
+        fullConversations.forEach { draftStore.clearConversation(it.id) }
         database.withTransaction {
             ids.chunked(500).forEach { chunk ->
                 messageFtsManager.deleteConversations(chunk)

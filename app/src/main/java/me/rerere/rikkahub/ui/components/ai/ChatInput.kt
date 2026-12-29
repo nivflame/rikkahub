@@ -144,6 +144,7 @@ fun ChatInput(
     onSendClick: () -> Unit,
     onLongSendClick: () -> Unit,
     onQueueMessage: (String, List<UIMessagePart>) -> Boolean = { _, _ -> false },
+    onCancelEdit: () -> Unit = { state.clearInput() },
     queuedMessages: List<QueuedMessage> = emptyList(),
     onEditQueuedMessage: (Uuid) -> Unit = {},
     onCancelQueuedMessage: (Uuid) -> Unit = {},
@@ -513,7 +514,7 @@ private fun TextInputRow(
                     Icon(
                         imageVector = HugeIcons.Cancel01,
                         contentDescription = stringResource(R.string.cancel_edit),
-                        modifier = Modifier.clickable { state.clearInput() }
+                        modifier = Modifier.clickable { onCancelEdit() }
                     )
                 }
             }

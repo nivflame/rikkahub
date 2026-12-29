@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.activity.ComponentActivity
@@ -55,6 +56,7 @@ import com.dokar.sonner.ToastType
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessagePart
@@ -160,6 +162,12 @@ fun ChatPage(
     }
 
     val inputState = vm.inputState
+
+    LaunchedEffect(vm) {
+        snapshotFlow { inputState.textContent.text.toString() to inputState.messageContent }
+            .debounce(300)
+            .collect { (text, attachments) -> vm.saveDraft(text, attachments) }
+    }
 
     // 初始化输入状态（处理传入的 files 和 text 参数）
     LaunchedEffect(files, text) {
@@ -369,6 +377,7 @@ private fun ChatPageContent(
                             }
                         }
                         inputState.clearInput()
+                        vm.clearDraft()
                     },
                     onLongSendClick = {
                         if (inputState.isEditing()) {
@@ -383,15 +392,18 @@ private fun ChatPageContent(
                             }
                         }
                         inputState.clearInput()
+                        vm.clearDraft()
                     },
                     onQueueMessage = { text, attachments ->
-                        if (vm.queueMessage(text, attachments)) {
-                            true
+                        val queued = vm.queueMessage(text, attachments)
+                        if (queued) {
+                            vm.clearDraft()
                         } else {
                             toaster.show("Queue is full (max $MAX_QUEUED_MESSAGES)", type = ToastType.Error)
-                            false
                         }
+                        queued
                     },
+                    onCancelEdit = { vm.restoreDraftAfterCancelEdit() },
                     queuedMessages = queuedMessages,
                     onEditQueuedMessage = { messageId ->
                         vm.editQueuedMessage(messageId)

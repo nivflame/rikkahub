@@ -15,6 +15,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 
+const val PREFS_NAME = "rikkahub.preferences"
+
 @Composable
 fun rememberSharedPreferenceString(
     keyForString: String,

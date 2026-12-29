@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
@@ -40,11 +42,14 @@ import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.service.ChatService
 import me.rerere.rikkahub.service.QueuedMessage
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
+import me.rerere.rikkahub.ui.hooks.ChatDraftStore
 import me.rerere.rikkahub.ui.hooks.ChatInputState
+import me.rerere.rikkahub.ui.hooks.draftKey
 import me.rerere.rikkahub.utils.saveTextToDownloads
 import me.rerere.rikkahub.utils.UiState
 import me.rerere.rikkahub.utils.UpdateChecker
 import me.rerere.rikkahub.utils.base64Decode
+import java.io.File
 import java.util.Locale
 import kotlin.uuid.Uuid
 
@@ -63,10 +68,14 @@ class ChatVM(
     private val initFiles: List<Uri> = emptyList(),
     private val autoSend: Boolean = false,
     private val initFolderId: Uuid? = null,
+    private val draftStore: ChatDraftStore,
 ) : ViewModel() {
     private val _conversationId: Uuid = Uuid.parse(id)
     val conversation: StateFlow<Conversation> = chatService.getConversationFlow(_conversationId)
 
+    private var isNewConversation: Boolean = true
+    private val currentDraftKey: String get() = draftKey(_conversationId, isNewConversation)
+    private var draftRestored = false
     private val _compressJob = MutableStateFlow<Job?>(null)
     val isCompressing: StateFlow<Boolean> = _compressJob
         .map { it?.isActive == true }
@@ -101,6 +110,7 @@ class ChatVM(
         // 初始化对话
         viewModelScope.launch {
             chatService.initializeConversation(_conversationId, initFolderId)
+            isNewConversation = !conversationRepo.existsConversationById(_conversationId)
             if (autoSend) {
                 val parts = buildList {
                     addAll(filesManager.createMessageParts(initFiles))
@@ -110,18 +120,53 @@ class ChatVM(
                     }
                 }
                 handleMessageSend(parts)
+            } else if (initText.isNullOrBlank() && initFiles.isEmpty()) {
+                draftStore.get(currentDraftKey)?.let { draft ->
+                    if (inputState.textContent.text.isEmpty() && inputState.messageContent.isEmpty()) {
+                        val attachments = withContext(Dispatchers.IO) {
+                            draft.attachments.filter { part ->
+                                part.attachmentUrlOrNull()?.let(::fileExists) ?: true
+                            }
+                        }
+                        inputState.setContents(listOf(UIMessagePart.Text(draft.text)) + attachments)
+                    }
+                }
             }
+            draftRestored = true
         }
 
         // 记住对话ID, 方便下次启动恢复
         context.writeStringPreference("lastConversationId", _conversationId.toString())
     }
 
+    fun saveDraft(text: String, attachments: List<UIMessagePart>) {
+        if (!draftRestored || inputState.isEditing() || inputState.editingQueuedId != null) return
+        draftStore.save(currentDraftKey, text, attachments)
+    }
+
+    fun restoreDraftAfterCancelEdit() {
+        inputState.clearInput()
+        draftStore.get(currentDraftKey)?.let { draft ->
+            inputState.setContents(listOf(UIMessagePart.Text(draft.text)) + draft.attachments)
+        }
+    }
+
+    fun clearDraft() {
+        draftStore.clear(currentDraftKey)
+    }
+
     override fun onCleared() {
         super.onCleared()
+        if (!inputState.isEditing() && inputState.editingQueuedId == null) {
+            draftStore.save(currentDraftKey, inputState.textContent.text.toString(), inputState.messageContent)
+        }
         // 移除对话引用
         chatService.removeConversationReference(_conversationId)
     }
+
+    private fun fileExists(url: String): Boolean =
+        url.startsWith("file:").not() && url.startsWith("/").not() ||
+            runCatching { File(Uri.parse(url).path ?: url).exists() }.getOrDefault(false)
 
     // 用户设置
     val settings: StateFlow<Settings> =

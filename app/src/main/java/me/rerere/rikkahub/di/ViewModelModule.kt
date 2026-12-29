@@ -39,6 +39,7 @@ val viewModelModule = module {
             initFiles = params[2],
             autoSend = params[3],
             initFolderId = params[4],
+            draftStore = get(),
         )
     }
     viewModelOf(::ChatDrawerVM)

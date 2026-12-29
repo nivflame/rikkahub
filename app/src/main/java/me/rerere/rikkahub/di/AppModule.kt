@@ -6,6 +6,7 @@ import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.event.AppEventBus
 import me.rerere.rikkahub.service.ChatService
+import me.rerere.rikkahub.ui.hooks.ChatDraftStore
 import me.rerere.rikkahub.utils.EmojiData
 import me.rerere.rikkahub.utils.EmojiUtils
 import me.rerere.rikkahub.utils.JsonInstant
@@ -70,6 +71,10 @@ val appModule = module {
             subagentProgressStore = get(),
             appEventBus = get()
         )
+    }
+
+    single {
+        ChatDraftStore(get(), get())
     }
 
     single {
