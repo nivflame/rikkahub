@@ -23,7 +23,7 @@ import kotlin.uuid.Uuid
 
 private const val SUBAGENT_MAX_STEPS = 128
 
-internal const val SUBAGENT_MAX_DEPTH = 1
+internal const val SUBAGENT_MAX_DEPTH = 2
 
 internal fun subagentDepthRejection(depth: Int): String? =
     if (depth >= SUBAGENT_MAX_DEPTH) "This subagent cannot start more subagents. Do the work directly." else null
