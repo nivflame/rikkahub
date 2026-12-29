@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -43,6 +44,7 @@ import me.rerere.hugeicons.stroke.PencilEdit02
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.ai.tools.local.ALL_BROWSER_TOOL_NAMES
 import me.rerere.rikkahub.data.ai.tools.local.SubagentPrompt
+import me.rerere.rikkahub.data.ai.tools.local.isSubagentToolLocked
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.FormItem
@@ -411,12 +413,23 @@ fun SettingSubagentDetailToolsPage(
                     title = { Text(category) },
                 ) {
                     names.forEach { name ->
+                        val locked = isSubagentToolLocked(prompt, name)
                         item(
-                            headlineContent = { Text(name) },
+                            headlineContent = { Text(name, modifier = Modifier.alpha(if (locked) 0.38f else 1f)) },
+                            supportingContent = if (locked) {
+                                {
+                                    Text(
+                                        "Not available for this profile",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            } else null,
                             trailingContent = {
                                 Switch(
                                     checked = name in prompt.enabledTools,
-                                    onCheckedChange = { enabled ->
+                                    enabled = !locked,
+                                    onCheckedChange = if (locked) null else { enabled ->
                                         val next = if (enabled) prompt.enabledTools + name else prompt.enabledTools - name
                                         updatePrompt(prompt.copy(enabledTools = next))
                                     },

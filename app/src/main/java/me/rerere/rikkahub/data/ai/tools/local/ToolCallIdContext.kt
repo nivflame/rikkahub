@@ -11,3 +11,12 @@ class ToolCallIdContextElement(
 
 val CoroutineContext.toolCallId: String?
     get() = this[ToolCallIdContextElement]?.toolCallId
+
+class SubagentDepthContextElement(
+    val depth: Int,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<SubagentDepthContextElement>
+}
+
+val CoroutineContext.subagentDepth: Int?
+    get() = this[SubagentDepthContextElement]?.depth

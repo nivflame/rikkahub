@@ -80,6 +80,7 @@ import me.rerere.rikkahub.data.ai.tools.local.SubagentProgressStore
 import me.rerere.rikkahub.data.ai.tools.local.SubagentRunner
 import me.rerere.rikkahub.data.ai.tools.local.buildCodemodeTool
 import me.rerere.rikkahub.data.ai.tools.local.buildSubagentTool
+import me.rerere.rikkahub.data.ai.tools.local.subagentDepth
 import me.rerere.rikkahub.data.ai.tools.local.toolCallId
 import me.rerere.rikkahub.data.ai.tools.createSearchTools
 import me.rerere.rikkahub.data.ai.tools.createSkillTools
@@ -948,7 +949,6 @@ class ChatService(
                     }
                     if (LocalToolOption.Subagent in assistant.localTools && settings.subagentPrompts.any { it.enabled }) {
                         // Build the full tool set for subagents, not just the parent's enabled tools.
-                        // The subagent's enabledTools config in SubagentRunner handles filtering.
                         val allLocalForSubagent = localTools.getTools(
                             listOf(
                                 LocalToolOption.AskQuestion,
@@ -956,7 +956,6 @@ class ChatService(
                                 LocalToolOption.Device,
                                 LocalToolOption.WebSearch,
                                 LocalToolOption.WebFetch,
-                                LocalToolOption.Subagent,
                                 LocalToolOption.Skill,
                             ),
                             settings.enabledBrowserTools,
@@ -974,7 +973,35 @@ class ChatService(
                                 skillManager = skillManager,
                             )
                         } else emptyList()
-                        val subagentFullTools = (allLocalForSubagent + allSearchForSubagent + allWorkspaceForSubagent + allSkillForSubagent)
+                        val subagentParentToolsHolder = mutableListOf<List<Tool>>()
+                        val baseSubagentTool = buildSubagentTool(settings)
+                        val subagentTool = baseSubagentTool.copy(
+                            description = settings.toolDescriptions["Subagent"] ?: baseSubagentTool.description,
+                            execute = {
+                                val type = it.jsonObject["subagent_type"]?.jsonPrimitive?.contentOrNull
+                                    ?: settings.subagentPrompts.filter { it.enabled }.firstOrNull()?.name ?: "general"
+                                val task = it.jsonObject["prompt"]?.jsonPrimitive?.contentOrNull ?: ""
+                                val modelName = (it.jsonObject["model"] as? JsonPrimitive)?.contentOrNull
+                                    ?.takeIf { it.isNotBlank() }
+                                listOf(
+                                    UIMessagePart.Text(
+                                        subagentRunner.runSync(
+                                            parentTools = subagentParentToolsHolder.single(),
+                                            subagentType = type,
+                                            prompt = task,
+                                            modelName = modelName,
+                                            depth = coroutineContext.subagentDepth ?: 0,
+                                            toolCallId = coroutineContext.toolCallId ?: "",
+                                            conversationId = conversationId,
+                                        )
+                                    )
+                                )
+                            }
+                        )
+                        val subagentFullTools = (
+                            allLocalForSubagent + allSearchForSubagent +
+                                allWorkspaceForSubagent + allSkillForSubagent + subagentTool
+                            )
                             .distinctBy { it.name }
                             .map { it.copy(needsApproval = { false }) }
                         val existingToolNames = subagentFullTools.map { it.name }.toSet()
@@ -995,31 +1022,8 @@ class ChatService(
                                 },
                             )
                         }
-                        val subagentTool = buildSubagentTool(settings)
-                        add(
-                            subagentTool.copy(
-                                description = settings.toolDescriptions["Subagent"] ?: subagentTool.description,
-                                execute = {
-                                    val type = it.jsonObject["subagent_type"]?.jsonPrimitive?.contentOrNull
-                                        ?: settings.subagentPrompts.filter { it.enabled }.firstOrNull()?.name ?: "general"
-                                    val task = it.jsonObject["prompt"]?.jsonPrimitive?.contentOrNull ?: ""
-                                    val modelName = (it.jsonObject["model"] as? JsonPrimitive)?.contentOrNull
-                                        ?.takeIf { it.isNotBlank() }
-                                    listOf(
-                                        UIMessagePart.Text(
-                                            subagentRunner.runSync(
-                                                parentTools = subagentParentTools,
-                                                subagentType = type,
-                                                prompt = task,
-                                                modelName = modelName,
-                                                toolCallId = coroutineContext.toolCallId ?: "",
-                                                conversationId = conversationId,
-                                            )
-                                        )
-                                    )
-                                }
-                            )
-                        )
+                        subagentParentToolsHolder += subagentParentTools
+                        add(subagentTool)
                     }
                     }
                     if (LocalToolOption.Codemode in assistant.localTools) {

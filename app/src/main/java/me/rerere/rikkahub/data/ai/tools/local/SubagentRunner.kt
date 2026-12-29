@@ -3,6 +3,8 @@ package me.rerere.rikkahub.data.ai.tools.local
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
@@ -21,6 +23,20 @@ import kotlin.uuid.Uuid
 
 private const val SUBAGENT_MAX_STEPS = 128
 
+internal const val SUBAGENT_MAX_DEPTH = 1
+
+internal fun subagentDepthRejection(depth: Int): String? =
+    if (depth >= SUBAGENT_MAX_DEPTH) "This subagent cannot start more subagents. Do the work directly." else null
+
+internal fun filterSubagentTools(
+    parentTools: List<Tool>,
+    def: SubagentPrompt,
+    toggleableNames: Set<String>,
+): List<Tool> = parentTools.filter { tool ->
+    if (isSubagentToolLocked(def, tool.name)) false
+    else tool.name in def.enabledTools || tool.name !in toggleableNames
+}
+
 class SubagentRunner(
     private val generationHandler: GenerationHandler,
     private val settingsStore: SettingsStore,
@@ -33,6 +49,7 @@ class SubagentRunner(
         subagentType: String,
         prompt: String,
         modelName: String?,
+        depth: Int,
         toolCallId: String,
         conversationId: Uuid,
     ): String {
@@ -40,6 +57,7 @@ class SubagentRunner(
         val def = settings.subagentPrompts.firstOrNull { it.name == subagentType }
             ?: return "Subagent type '$subagentType' not found. Available types: " +
                 settings.subagentPrompts.joinToString(", ") { it.name } + "."
+        subagentDepthRejection(depth)?.let { return it }
         if (running.get() >= settings.subagentConcurrency) {
             return "Subagent concurrent limit reached (${settings.subagentConcurrency}). " +
                 "Wait for a running subagent to finish before launching another."
@@ -56,7 +74,9 @@ class SubagentRunner(
         running.incrementAndGet()
         progressStore.start(toolCallId)
         try {
-            return runSubagent(def, prompt, resolvedModel, parentTools, settings, toolCallId)
+            return runSubagent(def, prompt, resolvedModel, parentTools, settings, depth, toolCallId)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             return "error: ${e.message}"
         } finally {
@@ -71,16 +91,15 @@ class SubagentRunner(
         model: Model,
         parentTools: List<Tool>,
         settings: Settings,
+        depth: Int,
         toolCallId: String,
     ): String {
-        val subTools = parentTools.filter { tool ->
-            val toggleableNames = SUBAGENT_LOCAL_TOOL_NAMES.toSet() + ALL_BROWSER_TOOL_NAMES.toSet() +
-                settings.mcpServers.flatMap { server ->
-                    server.commonOptions.tools
-                        .map { "mcp__${server.commonOptions.name}__${it.name}" }
-                }.toSet()
-            tool.name in def.enabledTools || tool.name !in toggleableNames
-        }
+        val toggleableNames = SUBAGENT_LOCAL_TOOL_NAMES.toSet() + ALL_BROWSER_TOOL_NAMES.toSet() +
+            settings.mcpServers.flatMap { server ->
+                server.commonOptions.tools
+                    .map { "mcp__${server.commonOptions.name}__${it.name}" }
+            }.toSet()
+        val subTools = filterSubagentTools(parentTools, def, toggleableNames)
         val subAssistant = Assistant(
             name = def.name,
             systemPrompt = def.systemPrompt,
@@ -99,34 +118,36 @@ class SubagentRunner(
         } else {
             emptyList()
         }
-        generationHandler.generateText(
-            settings = settings,
-            model = model,
-            messages = messages,
-            inputTransformers = inputTransformers,
-            assistant = subAssistant,
-            tools = subTools,
-            maxSteps = SUBAGENT_MAX_STEPS,
-        ).collect { chunk ->
-            if (chunk is GenerationChunk.Messages) {
-                lastMessages = chunk.messages
-                val lastAssistant = chunk.messages.lastOrNull { it.role == MessageRole.ASSISTANT }
-                val latestThinking = lastAssistant
-                    ?.parts?.filterIsInstance<UIMessagePart.Reasoning>()
-                    ?.joinToString("") { it.reasoning }
-                    ?.takeIf { it.isNotBlank() }
-                    ?: ""
-                val currentTool = lastAssistant
-                    ?.getTools()
-                    ?.lastOrNull { !it.isExecuted }
-                    ?.toolName
-                progressStore.update(
-                    toolCallId,
-                    SubagentProgress(
-                        currentTool = currentTool,
-                        latestThinking = latestThinking,
-                    ),
-                )
+        withContext(SubagentDepthContextElement(depth + 1)) {
+            generationHandler.generateText(
+                settings = settings,
+                model = model,
+                messages = messages,
+                inputTransformers = inputTransformers,
+                assistant = subAssistant,
+                tools = subTools,
+                maxSteps = SUBAGENT_MAX_STEPS,
+            ).collect { chunk ->
+                if (chunk is GenerationChunk.Messages) {
+                    lastMessages = chunk.messages
+                    val lastAssistant = chunk.messages.lastOrNull { it.role == MessageRole.ASSISTANT }
+                    val latestThinking = lastAssistant
+                        ?.parts?.filterIsInstance<UIMessagePart.Reasoning>()
+                        ?.joinToString("") { it.reasoning }
+                        ?.takeIf { it.isNotBlank() }
+                        ?: ""
+                    val currentTool = lastAssistant
+                        ?.getTools()
+                        ?.lastOrNull { !it.isExecuted }
+                        ?.toolName
+                    progressStore.update(
+                        toolCallId,
+                        SubagentProgress(
+                            currentTool = currentTool,
+                            latestThinking = latestThinking,
+                        ),
+                    )
+                }
             }
         }
         val resultText = lastMessages.lastOrNull { it.role == MessageRole.ASSISTANT }

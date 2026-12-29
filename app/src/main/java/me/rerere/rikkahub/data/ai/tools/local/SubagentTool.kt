@@ -32,6 +32,8 @@ internal fun buildSubagentTool(settings: Settings): Tool = Tool(
         - When you launch multiple subagents for independent work, send them in a single message with multiple tool uses so they run concurrently (up to {{concurrency}} at a time)
         - Trust but verify: an subagent's summary describes what it intended to do, not necessarily what it did. When an subagent writes or edits code, check the actual changes before reporting the work as done.
         - Clearly tell the subagent whether you expect it to write code or just to do research (search, reads, web fetches, etc.), since it is not aware of the user's intent.
+        - A subagent can launch its own subagents if its profile enables the Subagent tool.
+        - Subagents running at the same time share one limit, and a subagent holds its slot while its own subagents run. Keep nesting shallow. Only delegate when it saves time or when the work would flood the subagent's own context with details it does not need to keep.
 
         ## Writing the prompt
         Brief the subagent like a smart colleague who just walked into the room it hasn't seen this conversation, doesn't know what you've tried, doesn't understand why this task matters:

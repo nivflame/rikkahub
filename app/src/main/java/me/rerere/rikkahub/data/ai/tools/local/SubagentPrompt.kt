@@ -34,6 +34,12 @@ internal fun List<SubagentPrompt>.migrateLegacySubagentPrompts(): List<SubagentP
         prompt.isBuiltIn && prompt.name == "plan" -> null
         else -> prompt
     }
+}.map { prompt ->
+    if (prompt.id == EXPLORE_PROMPT_ID && "Subagent" in prompt.enabledTools) {
+        prompt.copy(enabledTools = prompt.enabledTools - "Subagent")
+    } else {
+        prompt
+    }
 }
 
 fun mergeSubagentPrompts(

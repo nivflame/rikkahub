@@ -2,10 +2,6 @@ package me.rerere.rikkahub.data.ai.tools.local
 
 import kotlin.uuid.Uuid
 
-private val GENERAL_EXCLUDE: Set<String> = setOf(
-    "Subagent",
-)
-
 private val READ_ONLY_EXCLUDE: Set<String> = setOf(
     "Subagent",
     "Edit",
@@ -14,12 +10,19 @@ private val READ_ONLY_EXCLUDE: Set<String> = setOf(
 
 private val ALL_SUBAGENT_TOOLS: List<String> = SUBAGENT_LOCAL_TOOL_NAMES + ALL_BROWSER_TOOL_NAMES
 
+internal val GENERAL_PROMPT_ID: Uuid = Uuid.parse("c0988c88-b91e-4d58-adaa-674b8eae2c3e")
+
+internal val EXPLORE_PROMPT_ID: Uuid = Uuid.parse("eda9b530-2ba6-4843-be6f-f6b4705b5d3b")
+
+internal fun isSubagentToolLocked(prompt: SubagentPrompt, toolName: String): Boolean =
+    prompt.id == EXPLORE_PROMPT_ID && toolName == "Subagent"
+
 private fun builtInSubagentPrompt(
     id: Uuid,
     name: String,
     description: String,
     systemPrompt: String,
-    disallowedTools: Set<String>,
+    disallowedTools: Set<String> = emptySet(),
 ): SubagentPrompt = SubagentPrompt(
     id = id,
     name = name,
@@ -31,7 +34,7 @@ private fun builtInSubagentPrompt(
 
 val DEFAULT_SUBAGENT_PROMPTS: List<SubagentPrompt> = listOf(
     builtInSubagentPrompt(
-        id = Uuid.parse("c0988c88-b91e-4d58-adaa-674b8eae2c3e"),
+        id = GENERAL_PROMPT_ID,
         name = "general",
         description = """
             General-purpose subagent for researching complex questions, searching for code, and executing multi-step tasks. When you are searching for a keyword or file and are not confident that you will find the right match in the first few tries use this subagent to perform the search for you.
@@ -62,10 +65,9 @@ val DEFAULT_SUBAGENT_PROMPTS: List<SubagentPrompt> = listOf(
             - Don't give time estimates (e.g., "This is a quick fix", "This will take a few minutes"). Focus on what needs to be done
             - Reference code as `file_path:line_number`
         """.trimIndent(),
-        disallowedTools = GENERAL_EXCLUDE,
     ),
     builtInSubagentPrompt(
-        id = Uuid.parse("eda9b530-2ba6-4843-be6f-f6b4705b5d3b"),
+        id = EXPLORE_PROMPT_ID,
         name = "explore",
         description = """
             Read-only search subagent for broad fan-out searches when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code it doesn't review or audit it.
