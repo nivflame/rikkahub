@@ -44,6 +44,7 @@ import me.rerere.rikkahub.service.QueuedMessage
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import me.rerere.rikkahub.ui.hooks.ChatDraftStore
 import me.rerere.rikkahub.ui.hooks.ChatInputState
+import me.rerere.rikkahub.ui.hooks.attachmentUrlOrNull
 import me.rerere.rikkahub.ui.hooks.draftKey
 import me.rerere.rikkahub.utils.saveTextToDownloads
 import me.rerere.rikkahub.utils.UiState

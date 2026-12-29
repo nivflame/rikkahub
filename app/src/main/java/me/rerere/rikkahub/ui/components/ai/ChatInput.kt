@@ -274,7 +274,8 @@ fun ChatInput(
                         completionProviders = completionProviders,
                         autoFocus = autoFocus,
                         showFullscreenButton = showFullscreenButton,
-                        onSendMessage = { sendMessage() }
+                        onSendMessage = { sendMessage() },
+                        onCancelEdit = onCancelEdit,
                     )
 
                     Row(
@@ -475,6 +476,7 @@ private fun TextInputRow(
     autoFocus: Boolean = false,
     showFullscreenButton: Boolean = true,
     onSendMessage: () -> Unit,
+    onCancelEdit: () -> Unit,
 ) {
     val settings = LocalSettings.current
     val filesManager: FilesManager = koinInject()

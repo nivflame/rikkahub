@@ -132,13 +132,14 @@ class ChatInputState {
         return !isEditing() || url !in editingAttachmentUrls
     }
 
-    internal fun UIMessagePart.attachmentUrlOrNull(): String? {
-        return when (this) {
-            is UIMessagePart.Image -> this.url
-            is UIMessagePart.Video -> this.url
-            is UIMessagePart.Audio -> this.url
-            is UIMessagePart.Document -> this.url
-            else -> null
-        }
+}
+
+internal fun UIMessagePart.attachmentUrlOrNull(): String? {
+    return when (this) {
+        is UIMessagePart.Image -> this.url
+        is UIMessagePart.Video -> this.url
+        is UIMessagePart.Audio -> this.url
+        is UIMessagePart.Document -> this.url
+        else -> null
     }
 }
