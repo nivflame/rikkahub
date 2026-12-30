@@ -44,6 +44,7 @@ import me.rerere.rikkahub.service.QueuedMessage
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import me.rerere.rikkahub.ui.hooks.ChatDraftStore
 import me.rerere.rikkahub.ui.hooks.ChatInputState
+import me.rerere.rikkahub.ui.hooks.NEW_CHAT_DRAFT_KEY
 import me.rerere.rikkahub.ui.hooks.attachmentUrlOrNull
 import me.rerere.rikkahub.ui.hooks.draftKey
 import me.rerere.rikkahub.utils.saveTextToDownloads
@@ -76,6 +77,7 @@ class ChatVM(
 
     private var isNewConversation: Boolean = true
     private val currentDraftKey: String get() = draftKey(_conversationId, isNewConversation)
+    private val ownsNewChatDraft = !autoSend && initText.isNullOrBlank() && initFiles.isEmpty()
     private var draftRestored = false
     private val _compressJob = MutableStateFlow<Job?>(null)
     val isCompressing: StateFlow<Boolean> = _compressJob
@@ -121,7 +123,7 @@ class ChatVM(
                     }
                 }
                 handleMessageSend(parts)
-            } else if (initText.isNullOrBlank() && initFiles.isEmpty()) {
+            } else if (ownsNewChatDraft) {
                 draftStore.get(currentDraftKey)?.let { draft ->
                     if (inputState.textContent.text.isEmpty() && inputState.messageContent.isEmpty()) {
                         val attachments = withContext(Dispatchers.IO) {
@@ -156,11 +158,14 @@ class ChatVM(
         draftStore.clear(currentDraftKey)
     }
 
+    private fun commitDraftKey() {
+        if (isNewConversation && ownsNewChatDraft) draftStore.clear(NEW_CHAT_DRAFT_KEY)
+        isNewConversation = false
+    }
+
     override fun onCleared() {
         super.onCleared()
-        if (!inputState.isEditing() && inputState.editingQueuedId == null) {
-            draftStore.save(currentDraftKey, inputState.textContent.text.toString(), inputState.messageContent)
-        }
+        saveDraft(inputState.textContent.text.toString(), inputState.messageContent)
         // 移除对话引用
         chatService.removeConversationReference(_conversationId)
     }
@@ -248,6 +253,7 @@ class ChatVM(
         if (content.isEmptyInputMessage()) return
 
         chatService.sendMessage(_conversationId, content, answer)
+        commitDraftKey()
     }
 
     val queuedMessages: StateFlow<List<QueuedMessage>> = chatService.queuedMessagesFlow
