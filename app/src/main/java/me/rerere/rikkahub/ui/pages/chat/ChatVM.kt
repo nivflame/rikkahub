@@ -112,18 +112,8 @@ class ChatVM(
 
         // 初始化对话
         viewModelScope.launch {
-            chatService.initializeConversation(_conversationId, initFolderId)
             isNewConversation = !conversationRepo.existsConversationById(_conversationId)
-            if (autoSend) {
-                val parts = buildList {
-                    addAll(filesManager.createMessageParts(initFiles))
-                    val decoded = initText?.base64Decode().orEmpty()
-                    if (decoded.isNotEmpty()) {
-                        add(UIMessagePart.Text(text = decoded))
-                    }
-                }
-                handleMessageSend(parts)
-            } else if (ownsNewChatDraft) {
+            if (ownsNewChatDraft) {
                 draftStore.get(currentDraftKey)?.let { draft ->
                     if (inputState.textContent.text.isEmpty() && inputState.messageContent.isEmpty()) {
                         val attachments = withContext(Dispatchers.IO) {
@@ -136,6 +126,17 @@ class ChatVM(
                 }
             }
             draftRestored = true
+            chatService.initializeConversation(_conversationId, initFolderId)
+            if (autoSend) {
+                val parts = buildList {
+                    addAll(filesManager.createMessageParts(initFiles))
+                    val decoded = initText?.base64Decode().orEmpty()
+                    if (decoded.isNotEmpty()) {
+                        add(UIMessagePart.Text(text = decoded))
+                    }
+                }
+                handleMessageSend(parts)
+            }
         }
 
         // 记住对话ID, 方便下次启动恢复
